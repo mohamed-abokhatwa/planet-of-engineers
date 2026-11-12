@@ -17,7 +17,7 @@ export interface Prefs {
   onboarded: boolean;
   profile: Profile;
   reminders: boolean;
-  /** Look and feel: dark blueprint, light blueprint, or follow the phone. */
+  /** Look and feel: emerald (default), dark blueprint, light, or follow the phone. */
   theme: ThemeMode;
 }
 
@@ -45,7 +45,7 @@ const defaults = (): Prefs => ({
   onboarded: false,
   profile: { handle: '', discipline: 'civil', country: getLocales()[0]?.regionCode ?? 'XX', years: 3, role: 'engineer', locale: deviceLocale() },
   reminders: true,
-  theme: 'dark',
+  theme: 'emerald',
 });
 
 interface Ctx {
@@ -82,7 +82,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (raw) {
           const saved = { ...defaults(), ...JSON.parse(raw) } as Prefs;
           if (!isLocale(saved.profile.locale)) saved.profile.locale = 'en';
-          if (!['dark', 'light', 'system'].includes(saved.theme)) saved.theme = 'dark';
+          if (!['dark', 'light', 'emerald', 'system'].includes(saved.theme)) saved.theme = 'emerald';
           setPrefsState(saved);
         }
       } catch {}
