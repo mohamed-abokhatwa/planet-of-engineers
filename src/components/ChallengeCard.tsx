@@ -5,7 +5,7 @@ import { Card, Row, Txt, haptic } from './ui';
 import { DisciplineTag } from './People';
 import { fonts, radius, space, useColors, makeStyles } from '../theme';
 import { useApp } from '../lib/store';
-import { CHALLENGES } from '../data/challenges';
+import { CHALLENGES, CHALLENGES2 } from '../data/challenges';
 import type { TodayChallenge } from '../lib/types';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
@@ -14,7 +14,7 @@ export function ChallengeCard({ today, streak, onAnswered }: { today: TodayChall
   const colors = useColors();
   const styles = useStyles();
   const { t, tr, api, rtl } = useApp();
-  const q = CHALLENGES[today.index];
+  const q = (today.bank === 2 ? CHALLENGES2 : CHALLENGES)[today.index];
   const [picked, setPicked] = useState<number | null>(today.answered?.choice ?? null);
   const [busy, setBusy] = useState(false);
   const done = picked !== null;

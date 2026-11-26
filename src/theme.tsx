@@ -1,11 +1,12 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { Platform, StyleSheet, useColorScheme } from 'react-native';
 
-export type ThemeName = 'dark' | 'light';
+export type ThemeName = 'dark' | 'light' | 'emerald';
 export type ThemeMode = ThemeName | 'system';
 
 // Blueprint, two ways. Dark: deep navy paper, faint drafting grid, safety-orange accent, cyan linework.
-// Light: white drafting paper, navy ink, blue linework, a deeper orange that stays readable on white.
+// Light: ivory paper, emerald ink and linework, a deep antique gold that stays readable on ivory.
+// Emerald: deep night-green paper with antique-gold accent and sage linework (the Bil-Ghayb palette).
 // Colours used with an alpha suffix (`${c}66`) must stay 6-digit hex.
 const dark = {
   bg: '#07111F',
@@ -50,52 +51,90 @@ const dark = {
 export type Palette = { [K in keyof typeof dark]: string };
 
 const light: Palette = {
-  bg: '#F3F6FA',
-  bgDeep: '#E4EAF2',
-  surface: '#FFFFFF',
-  surfaceRaised: '#EDF2F8',
-  line: 'rgba(16,52,96,0.13)',
-  lineStrong: 'rgba(16,52,96,0.26)',
-  grid: 'rgba(30,100,190,0.06)',
-  gridMajor: 'rgba(30,100,190,0.12)',
-  accent: '#C84E08',
-  accentDeep: '#A94000',
-  accentSoft: 'rgba(200,78,8,0.12)',
-  accentTint: 'rgba(200,78,8,0.07)',
-  accentLine: 'rgba(200,78,8,0.55)',
+  bg: '#F7F3EA',
+  bgDeep: '#ECE5D6',
+  surface: '#FFFDF8',
+  surfaceRaised: '#F1EBDD',
+  line: 'rgba(31,74,60,0.14)',
+  lineStrong: 'rgba(31,74,60,0.28)',
+  grid: 'rgba(31,107,79,0.06)',
+  gridMajor: 'rgba(31,107,79,0.11)',
+  accent: '#8A6A2C',
+  accentDeep: '#6F5420',
+  accentSoft: 'rgba(138,106,44,0.13)',
+  accentTint: 'rgba(138,106,44,0.07)',
+  accentLine: 'rgba(138,106,44,0.55)',
   onAccent: '#FFFFFF',
-  cyan: '#0A64A8',
-  cyanSoft: 'rgba(10,100,168,0.10)',
-  cyanRange: 'rgba(10,100,168,0.35)',
-  text: '#0D1B2C',
-  textMuted: '#4A5B70',
-  textFaint: '#6E7D93',
+  cyan: '#1F6B4F',
+  cyanSoft: 'rgba(31,107,79,0.10)',
+  cyanRange: 'rgba(31,107,79,0.35)',
+  text: '#10241C',
+  textMuted: '#4A5E54',
+  textFaint: '#6B7D72',
   good: '#15803D',
   goodSoft: 'rgba(21,128,61,0.10)',
   goodLine: 'rgba(21,128,61,0.55)',
   warn: '#B45309',
-  bad: '#DC2626',
-  badSoft: 'rgba(220,38,38,0.08)',
-  overlay: 'rgba(10,22,40,0.45)',
+  bad: '#B42318',
+  badSoft: 'rgba(180,35,24,0.08)',
+  overlay: 'rgba(8,24,18,0.45)',
   white: '#FFFFFF',
-  field: '#FFFFFF',
-  zebra: 'rgba(16,52,96,0.035)',
-  panel: 'rgba(255,255,255,0.94)',
-  panelAccent: '#FFF5EE',
-  display: '#FFFFFF',
-  tabBar: 'rgba(255,255,255,0.97)',
-  tabBarSolid: '#FFFFFF',
+  field: '#FFFDF8',
+  zebra: 'rgba(31,74,60,0.035)',
+  panel: 'rgba(255,253,248,0.95)',
+  panelAccent: '#FBF4E4',
+  display: '#FFFDF8',
+  tabBar: 'rgba(255,253,248,0.97)',
+  tabBarSolid: '#FFFDF8',
 };
 
-export const PALETTES: Record<ThemeName, Palette> = { dark, light };
+const emerald: Palette = {
+  bg: '#08130F',
+  bgDeep: '#050C0A',
+  surface: '#0F201A',
+  surfaceRaised: '#152B23',
+  line: 'rgba(214,186,124,0.16)',
+  lineStrong: 'rgba(214,186,124,0.34)',
+  grid: 'rgba(214,186,124,0.045)',
+  gridMajor: 'rgba(214,186,124,0.085)',
+  accent: '#D6BA7C',
+  accentDeep: '#A8884A',
+  accentSoft: 'rgba(214,186,124,0.16)',
+  accentTint: 'rgba(214,186,124,0.10)',
+  accentLine: 'rgba(214,186,124,0.55)',
+  onAccent: '#050C0A',
+  cyan: '#9CC9A4',
+  cyanSoft: 'rgba(156,201,164,0.12)',
+  cyanRange: 'rgba(156,201,164,0.45)',
+  text: '#EDE6D6',
+  textMuted: '#A4B0A6',
+  textFaint: '#76877C',
+  good: '#6FD08C',
+  goodSoft: 'rgba(111,208,140,0.10)',
+  goodLine: 'rgba(111,208,140,0.6)',
+  warn: '#F2A65A',
+  bad: '#E08A78',
+  badSoft: 'rgba(224,138,120,0.10)',
+  overlay: 'rgba(3,8,6,0.72)',
+  white: '#FFFFFF',
+  field: 'rgba(255,255,255,0.025)',
+  zebra: 'rgba(255,255,255,0.025)',
+  panel: 'rgba(15,32,26,0.92)',
+  panelAccent: 'rgba(40,34,20,0.6)',
+  display: 'rgba(5,12,10,0.92)',
+  tabBar: 'rgba(13,28,22,0.97)',
+  tabBarSolid: '#0D1C16',
+};
+
+export const PALETTES: Record<ThemeName, Palette> = { dark, light, emerald };
 
 type ThemeValue = { name: ThemeName; colors: Palette };
-const ThemeContext = createContext<ThemeValue>({ name: 'dark', colors: dark });
+const ThemeContext = createContext<ThemeValue>({ name: 'emerald', colors: emerald });
 
-/** Resolves the user's choice (dark, light or follow the phone) and provides the palette. */
+/** Resolves the user's choice (dark, light, emerald or follow the phone) and provides the palette. */
 export function ThemeProvider({ mode, children }: { mode: ThemeMode; children: ReactNode }) {
   const system = useColorScheme();
-  const name: ThemeName = mode === 'system' ? (system === 'light' ? 'light' : 'dark') : mode;
+  const name: ThemeName = mode === 'system' ? (system === 'light' ? 'light' : 'emerald') : mode;
   const value = useMemo(() => ({ name, colors: PALETTES[name] }), [name]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
@@ -132,16 +171,22 @@ export const column = { width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center
 export const space = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 } as const;
 export const radius = { sm: 8, md: 12, lg: 16, xl: 24, pill: 999 } as const;
 
+const darkShadow = Platform.select({
+  ios: { shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 18, shadowOffset: { width: 0, height: 8 } },
+  android: { elevation: 6 },
+  default: {},
+});
 const shadows = {
+  emerald: darkShadow,
   dark: Platform.select({
     ios: { shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 18, shadowOffset: { width: 0, height: 8 } },
     android: { elevation: 6 },
     default: {},
   }),
   light: Platform.select({
-    ios: { shadowColor: '#0D2340', shadowOpacity: 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } },
+    ios: { shadowColor: '#10241C', shadowOpacity: 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } },
     android: { elevation: 4 },
-    default: { boxShadow: '0 6px 20px rgba(13,35,64,0.10)' },
+    default: { boxShadow: '0 6px 20px rgba(16,36,28,0.10)' },
   }),
 };
 export const useShadow = () => shadows[useContext(ThemeContext).name];

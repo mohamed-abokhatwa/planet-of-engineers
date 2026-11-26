@@ -49,7 +49,11 @@ export interface Profile {
   studyYear?: number | null;
   mentor?: boolean;
   mentorNote?: string | null;
+  /** Public URL of the user's photo, kept on the device for display. */
+  avatarUrl?: string | null;
 }
+
+export type ClaimResult = { ok: true; profile: Profile } | { ok: false; reason: 'invalid' | 'locked' | 'network' };
 
 /** Errors from moderation calls carry one of these codes. */
 export type ModError = 'forbidden' | 'not_found' | 'invalid' | 'suspended' | 'network';
@@ -61,6 +65,23 @@ export interface Api {
   /** Rejects with the server's reason (for example a mentor note with contact details). */
   updateProfile(p: Partial<Profile> & { pushToken?: string | null; tz?: string }): Promise<void>;
   meStats(): Promise<MeStats>;
+  /** After a reinstall: the profile of the account this phone is still signed in to, if any. Never creates an account. */
+  restoreProfile(): Promise<Profile | null>;
+
+  // profile photo
+  /** Uploads (or with null removes) the user's photo; returns its public URL. */
+  setAvatar(localUri: string | null): Promise<string | null>;
+  /** Photo URLs for handles (lower-case handle → URL); handles without a photo are left out. */
+  avatarsFor(handles: string[]): Promise<Record<string, string>>;
+  reportPhoto(handle: string): Promise<void>;
+  modRemovePhoto(handle: string): Promise<void>;
+
+  // account recovery
+  hasRecoveryKey(): Promise<boolean>;
+  /** A new key, shown to the user once. */
+  createRecoveryKey(): Promise<string>;
+  /** Moves the account `handle` to this phone when the key matches. */
+  claimAccount(handle: string, key: string): Promise<ClaimResult>;
 
   planet(): Promise<PlanetStats>;
   todayChallenge(): Promise<TodayChallenge>;

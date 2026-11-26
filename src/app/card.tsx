@@ -59,7 +59,7 @@ export default function CardScreen() {
         </Row>
 
         <Row gap={space.md} style={{ marginTop: space.lg, flexDirection: 'row' }}>
-          <Avatar handle={p.handle || 'PE'} discipline={p.discipline} size={72} />
+          <Avatar handle={p.handle || 'PE'} discipline={p.discipline} size={72} uri={p.avatarUrl ?? null} />
           <View style={{ flex: 1 }}>
             <Txt style={{ fontFamily: fonts.sansBold, fontSize: 22, color: colors.text, textAlign: 'left' }} numberOfLines={1}>
               @{p.handle}

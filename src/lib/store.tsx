@@ -9,6 +9,7 @@ import { SupabaseApi } from '../data/supabaseApi';
 import { disciplineLabels, format, isLocale, roleLabels, strings, type Locale, type StringKey } from './i18n';
 import type { Discipline, Role } from './types';
 import { ThemeProvider, type ThemeMode } from '../theme';
+import { primeAvatar, setAvatarApi } from './avatars';
 
 const PREFS_KEY = 'poe.prefs.v1';
 const REQUIRE_BACKEND = process.env.EXPO_PUBLIC_REQUIRE_BACKEND === '1';
@@ -17,7 +18,7 @@ export interface Prefs {
   onboarded: boolean;
   profile: Profile;
   reminders: boolean;
-  /** Look and feel: dark blueprint, light blueprint, or follow the phone. */
+  /** Look and feel: emerald (default), dark blueprint, light, or follow the phone. */
   theme: ThemeMode;
 }
 
@@ -34,6 +35,7 @@ const created = createApi();
 /** True when a store build is missing its database keys. */
 export const backendMissing = created === null;
 const api: Api = created ?? new DemoApi();
+setAvatarApi(api);
 
 // Layout direction is handled by our own components so the language switches instantly.
 I18nManager.allowRTL(false);
@@ -45,7 +47,7 @@ const defaults = (): Prefs => ({
   onboarded: false,
   profile: { handle: '', discipline: 'civil', country: getLocales()[0]?.regionCode ?? 'XX', years: 3, role: 'engineer', locale: deviceLocale() },
   reminders: true,
-  theme: 'dark',
+  theme: 'emerald',
 });
 
 interface Ctx {
@@ -63,6 +65,8 @@ interface Ctx {
   /** Saves on the device at once; the promise settles when the server has it too. */
   setProfile: (p: Partial<Profile>) => Promise<void>;
   completeOnboarding: (p: Profile) => Promise<void>;
+  /** After recovering an account with a key: use its profile on this phone. */
+  adoptProfile: (p: Profile) => void;
   reset: () => Promise<void>;
   version: number;
   touch: () => void;
@@ -82,8 +86,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (raw) {
           const saved = { ...defaults(), ...JSON.parse(raw) } as Prefs;
           if (!isLocale(saved.profile.locale)) saved.profile.locale = 'en';
-          if (!['dark', 'light', 'system'].includes(saved.theme)) saved.theme = 'dark';
+          if (!['dark', 'light', 'emerald', 'system'].includes(saved.theme)) saved.theme = 'emerald';
           setPrefsState(saved);
+          if (saved.profile.avatarUrl !== undefined) primeAvatar(saved.profile.handle, saved.profile.avatarUrl ?? null);
+        } else {
+          // Reinstalled? The sign-in may have survived (iPhone Keychain, Android backup): bring the profile back.
+          const restored = await api.restoreProfile().catch(() => null);
+          if (restored) {
+            const next = { ...defaults(), profile: restored, onboarded: true };
+            setPrefsState(next);
+            await AsyncStorage.setItem(PREFS_KEY, JSON.stringify(next)).catch(() => {});
+            primeAvatar(restored.handle, restored.avatarUrl ?? null);
+          }
         }
       } catch {}
       setReady(true);
@@ -110,6 +124,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     },
     [prefs, persist],
   );
+  const adoptProfile = useCallback(
+    (profile: Profile) => {
+      persist({ ...prefs, profile, onboarded: true });
+      primeAvatar(profile.handle, profile.avatarUrl ?? null);
+    },
+    [prefs, persist],
+  );
   const reset = useCallback(async () => {
     await api.deleteAccount().catch(() => {});
     await AsyncStorage.removeItem(PREFS_KEY);
@@ -131,11 +152,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setPrefs,
       setProfile,
       completeOnboarding,
+      adoptProfile,
       reset,
       version,
       touch: () => setVersion((x) => x + 1),
     }),
-    [ready, prefs, locale, setPrefs, setProfile, completeOnboarding, reset, version],
+    [ready, prefs, locale, setPrefs, setProfile, completeOnboarding, adoptProfile, reset, version],
   );
 
   return (

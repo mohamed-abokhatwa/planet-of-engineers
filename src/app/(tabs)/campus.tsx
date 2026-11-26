@@ -1,12 +1,11 @@
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { View } from 'react-native';
-import { BackHeader } from '../components/BackHeader';
-import { MenuCard } from '../components/Campus';
-import { Button, Card, Loader, Row, Screen, Txt } from '../components/ui';
-import { space, useColors } from '../theme';
-import { useApp, useLoad } from '../lib/store';
-import { countryName, flag } from '../lib/countries';
+import { MenuCard } from '../../components/Campus';
+import { Button, Card, Loader, Row, Screen, Txt } from '../../components/ui';
+import { space, useColors } from '../../theme';
+import { useApp, useLoad } from '../../lib/store';
+import { countryName, flag } from '../../lib/countries';
 
 export default function CampusScreen() {
   const colors = useColors();
@@ -18,8 +17,8 @@ export default function CampusScreen() {
 
   return (
     <Screen>
-      <BackHeader title={t('campus')} />
-      <Txt v="title">{t('campusTitle')}</Txt>
+      <Txt v="label">{t('tabCampus')}</Txt>
+      <Txt v="title" style={{ marginTop: 4 }}>{t('campusTitle')}</Txt>
       <Txt v="small" style={{ marginTop: 4, marginBottom: space.md }}>
         {t('campusSub')}
       </Txt>

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Planet of Engineers",
     "slug": "planet-of-engineers",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -17,7 +17,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#07111F",
+        "backgroundColor": "#08130F",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -49,7 +49,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#07111F",
+          "backgroundColor": "#08130F",
           "image": "./assets/splash-icon.png",
           "imageWidth": 180
         }
@@ -57,23 +57,24 @@
       [
         "expo-notifications",
         {
-          "color": "#FF7A1A"
+          "color": "#D6BA7C"
         }
       ],
       [
         "expo-image-picker",
         {
           "photosPermission": "Planet of Engineers uses your photos only when you choose to attach a picture of a technical problem to a Site SOS question.",
-          "cameraPermission": false,
+          "cameraPermission": "Planet of Engineers uses the camera only when you take your profile photo or a photo for a Site SOS question.",
           "microphonePermission": false
         }
       ],
       "expo-web-browser",
       "expo-sharing",
-      "@sentry/react-native"
+      "@sentry/react-native",
+      "expo-secure-store"
     ],
     "scheme": "planetofengineers",
-    "backgroundColor": "#07111F",
+    "backgroundColor": "#08130F",
     "owner": "abokhatwa",
     "description": "A home for engineers everywhere: offline tools, Site SOS answers, anonymous salary data and a daily challenge.",
     "extra": {

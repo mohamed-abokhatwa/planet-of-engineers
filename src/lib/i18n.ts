@@ -41,6 +41,7 @@ const en = {
   tabPlanet: 'Planet',
   tabTools: 'Tools',
   tabSos: 'SOS',
+  tabCampus: 'Campus',
   tabSalary: 'Salary',
   tabMe: 'Me',
 
@@ -199,6 +200,7 @@ const ar: Record<StringKey, string> = {
   tabPlanet: 'الكوكب',
   tabTools: 'الأدوات',
   tabSos: 'نجدة',
+  tabCampus: 'الجامعة',
   tabSalary: 'الرواتب',
   tabMe: 'أنا',
   hello: 'أهلًا يا بشمهندس {name}',

@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, Switch, View } from 'react-native';
-import { Avatar, LevelBadge } from '../../components/People';
+import { LevelBadge } from '../../components/People';
 import { ExternalLink } from '../../components/ExternalLink';
 import { Sheet } from '../../components/Sheet';
 import { Button, Card, Divider, Loader, Row, Screen, Txt, haptic } from '../../components/ui';
@@ -13,10 +13,12 @@ import { countryName, flag } from '../../lib/countries';
 import { scheduleChallengeReminder } from '../../lib/notifications';
 import { LINKS, SUPPORT_EMAIL } from '../../lib/links';
 import { MenuCard } from '../../components/Campus';
+import { MyPhoto, RecoveryCard } from '../../components/Account';
 
 const THEMES: { mode: ThemeMode; icon: keyof typeof Ionicons.glyphMap; label: { en: string; ar: string } }[] = [
   { mode: 'dark', icon: 'moon-outline', label: { en: 'Dark', ar: 'داكن' } },
   { mode: 'light', icon: 'sunny-outline', label: { en: 'Light', ar: 'فاتح' } },
+  { mode: 'emerald', icon: 'leaf-outline', label: { en: 'Emerald', ar: 'زمرّدي' } },
   { mode: 'system', icon: 'phone-portrait-outline', label: { en: 'Auto', ar: 'تلقائي' } },
 ];
 
@@ -39,7 +41,7 @@ export default function MeScreen() {
 
       <Card>
         <Row gap={space.md}>
-          <Avatar handle={p.handle || 'PE'} discipline={p.discipline} size={60} />
+          <MyPhoto size={60} />
           <View style={{ flex: 1 }}>
             <Txt v="heading" style={{ writingDirection: 'ltr' }}>@{p.handle}</Txt>
             <Txt v="small">
@@ -144,7 +146,7 @@ export default function MeScreen() {
         </Row>
         <View style={[styles.segment, { flexDirection: rtl ? 'row-reverse' : 'row' }]} accessibilityRole="radiogroup">
           {THEMES.map((o) => {
-            const on = (prefs.theme ?? 'dark') === o.mode;
+            const on = (prefs.theme ?? 'emerald') === o.mode;
             return (
               <Pressable
                 key={o.mode}
@@ -158,7 +160,7 @@ export default function MeScreen() {
                 accessibilityLabel={tr(o.label)}
               >
                 <Ionicons name={o.icon} size={15} color={on ? colors.onAccent : colors.textMuted} />
-                <Txt style={{ fontSize: 13, lineHeight: 18, color: on ? colors.onAccent : colors.text }}>{tr(o.label)}</Txt>
+                <Txt numberOfLines={1} style={{ flexShrink: 1, fontSize: 13, lineHeight: 18, color: on ? colors.onAccent : colors.text }}>{tr(o.label)}</Txt>
               </Pressable>
             );
           })}
@@ -179,6 +181,12 @@ export default function MeScreen() {
             thumbColor={prefs.reminders ? colors.accent : colors.textMuted}
           />
         </Row>
+        {api.mode === 'live' ? (
+          <>
+            <Divider />
+            <RecoveryCard />
+          </>
+        ) : null}
         <Divider />
         <Txt v="label" style={{ marginBottom: 6 }}>
           {t('about')}
@@ -208,7 +216,7 @@ export default function MeScreen() {
         </Txt>
       </Pressable>
       <Txt v="mono" center style={{ fontSize: 10.5, color: colors.textFaint }}>
-        {t("appName")} · v1.1 · {api.mode}
+        {t("appName")} · v1.2 · {api.mode}
       </Txt>
 
       {/* In-app confirmation (works everywhere, including the web preview) */}
@@ -233,7 +241,7 @@ export default function MeScreen() {
 
 const useStyles = makeStyles((colors) => ({
   segment: { marginTop: 10, padding: 3, gap: 3, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.field },
-  segBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 8, borderRadius: radius.sm },
+  segBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 2, paddingVertical: 8, borderRadius: radius.sm },
   segOn: { backgroundColor: colors.accent },
   progress: { height: 6, borderRadius: 3, backgroundColor: colors.surfaceRaised, marginTop: space.sm, overflow: 'hidden' },
   progressFill: { height: 6, borderRadius: 3, backgroundColor: colors.accent },

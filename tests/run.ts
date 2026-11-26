@@ -18,11 +18,15 @@ import {
 import { checkPostText, isValidHandle } from '../src/lib/moderation';
 import * as M from '../src/tools/calc-more';
 import { evaluate, formatResult } from '../src/tools/expr';
-import { CHALLENGES } from '../src/data/challenges';
+import { nice } from '../src/data/challengeFamilies';
+import { CHALLENGES, CHALLENGES2, JOKES, challengeIndexFor, challengeIndexIn, jokeOrder } from '../src/data/challenges';
 import { initials } from '../src/lib/handle';
 import { readFileSync } from 'fs';
 import { TOOLS, findTool } from '../src/tools/defs';
 import * as TB from '../src/tools/tables';
+import * as GR from '../src/tools/calc-graph';
+import { chartScale, niceTicks, valueAt } from '../src/tools/chartScale';
+import type { ChartDef } from '../src/tools/chart';
 
 let passed = 0;
 let failed = 0;
@@ -277,6 +281,50 @@ expect('answer key has every question', keys.length === CHALLENGES.length);
 expect('answer key matches bank', keys.every(([i, a]) => CHALLENGES[i]?.answer === a));
 
 
+expect('nice keeps whole numbers', nice(110) === '110' && nice(200) === '200' && nice(1000) === '1000' && nice(12500) === '12,500');
+expect('nice rounds to 3 figures', nice(110.25) === '110' && nice(3.517) === '3.52' && nice(0.05) === '0.05' && nice(0.1234) === '0.123' && nice(-40) === '-40');
+// ── 1.2 question bank: at least a year without repeats, well formed, answers spread over A–D ──
+expect('bank2 has 365+ questions', CHALLENGES2.length >= 365);
+const slots = [0, 0, 0, 0];
+const seenQ = new Set<string>();
+for (const [i, q] of CHALLENGES2.entries()) {
+  slots[q.answer]++;
+  expect(`bank2 ${i} has 4 distinct options`, q.options.length === 4 && new Set(q.options.map((o) => o.en)).size === 4 && new Set(q.options.map((o) => o.ar)).size === 4);
+  expect(`bank2 ${i} bilingual`, !!q.q.en && !!q.q.ar && !!q.explain.en && !!q.explain.ar && q.options.every((o) => !!o.en && !!o.ar));
+  expect(`bank2 ${i} no NaN`, !/NaN|Infinity|undefined/.test(JSON.stringify(q)));
+  expect(`bank2 ${i} unique question`, !seenQ.has(q.q.en));
+  seenQ.add(q.q.en);
+}
+expect('bank2 answers spread over A–D', slots.every((n) => n >= CHALLENGES2.length * 0.2));
+const keys2 = [...readFileSync('supabase/migrations/0007_challenge_keys2.sql', 'utf8').matchAll(/\((\d+), (\d)\)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+expect('bank2 key has every question', keys2.length === CHALLENGES2.length);
+expect('bank2 key matches bank', keys2.every(([i, a]) => CHALLENGES2[i]?.answer === a));
+expect('index helpers agree with the old bank', challengeIndexIn('2026-11-26', CHALLENGES.length) === challengeIndexFor('2026-11-26'));
+// Independent recomputation of some calculated questions from their own text
+const pick = (q: (typeof CHALLENGES2)[number]) => Number(q.options[q.answer].en.replace(/,/g, '').split(' ')[0]);
+let recomputed = 0;
+for (const q of CHALLENGES2) {
+  let m: RegExpMatchArray | null;
+  let want: number | null = null;
+  if ((m = q.q.en.match(/uniform load of ([\d.]+) kN\/m over a ([\d.]+) m span\. Maximum bending moment/))) want = (Number(m[1]) * Number(m[2]) ** 2) / 8;
+  else if ((m = q.q.en.match(/A ([\d.]+) kN point load acts at the middle of a simply supported ([\d.]+) m beam/))) want = (+m[1] * +m[2]) / 4;
+  else if ((m = q.q.en.match(/^([\d.]+) Ω and ([\d.]+) Ω resistors in parallel/))) want = (+m[1] * +m[2]) / (+m[1] + +m[2]);
+  else if ((m = q.q.en.match(/^([\d.]+) inches in millimetres/))) want = +m[1] * 25.4;
+  else if ((m = q.q.en.match(/A ([\d.]+) TR chiller/))) want = +m[1] * 3.51685;
+  else if ((m = q.q.en.match(/three-phase ([\d.]+) kW load at ([\d.]+) V, pf ([\d.]+)\. Line current/))) want = (+m[1] * 1000) / (Math.sqrt(3) * +m[2] * +m[3]);
+  else if ((m = q.q.en.match(/Weight of one metre of ([\d.]+) mm steel rebar/))) want = ((Math.PI * (Number(m[1]) / 1000) ** 2) / 4) * 7850;
+  if (want === null) continue;
+  recomputed++;
+  near(`recomputed: ${q.q.en.slice(0, 50)}`, pick(q), want, 0.012);
+}
+expect('several calculated questions recomputed', recomputed >= 25);
+// Jokes: many, bilingual, no duplicates, shuffled order covers all of them
+expect('150+ jokes', JOKES.length >= 150);
+expect('jokes bilingual and unique', JOKES.every((j) => j.en && j.ar) && new Set(JOKES.map((j) => j.en)).size === JOKES.length && new Set(JOKES.map((j) => j.ar)).size === JOKES.length);
+const ord = jokeOrder(20418);
+expect('joke order is a permutation', new Set(ord).size === JOKES.length && ord.every((i) => i >= 0 && i < JOKES.length));
+expect('joke order changes by day', jokeOrder(20418)[0] !== jokeOrder(20419)[0] || jokeOrder(20418)[1] !== jokeOrder(20419)[1]);
+
 // ── Every tool works with its default inputs, is bilingual and has a unique id ──
 const ids = new Set<string>();
 for (const tool of TOOLS) {
@@ -366,6 +414,152 @@ near('Water column 10 m (ρ 1000) = 0.981 bar', M.hydrostatic(10, 1000) / 1e5, 0
 near('Sch 40 4″ bore = 102.3 mm', TB.pipeId(TB.PIPES[8]), 102.26, 1e-4);
 near('Calculator 200 + 10% = 220', ev('200+10%'), 220, 1e-12);
 near('Calculator 200 − 10% = 180', ev('200-10%'), 180, 1e-12);
+
+// ── Graph tools (1.2) ──
+expect('at least 59 tools', TOOLS.length >= 59);
+const chartOk = (id: string, cs: ChartDef[] | null | undefined) => {
+  expect(`charts exist: ${id}`, !!cs && cs.length > 0);
+  for (const c of cs ?? []) {
+    expect(`chart bilingual: ${id} ${c.title.en}`, !!c.title.en && !!c.title.ar && c.series.every((s) => !!s.name.en && !!s.name.ar));
+    expect(`chart points finite: ${id} ${c.title.en}`, c.series.every((s) => s.points.length > 0 && s.points.every(([x, y]) => Number.isFinite(x) && Number.isFinite(y))));
+    const sc = chartScale(c);
+    expect(`chart scale: ${id} ${c.title.en}`, !!sc && sc.x1 > sc.x0 && sc.y1 > sc.y0 && sc.yTicks.every(Number.isFinite));
+    // everything drawn lies inside the axes
+    if (sc) expect(`chart data inside axes: ${id} ${c.title.en}`, c.series.every((s) => s.points.every(([x, y]) => y >= sc.y0 - 1e-9 && y <= sc.y1 + 1e-9 && (c.x.log || s.kind === 'bar' || (x >= sc.x0 - 1e-9 && x <= sc.x1 + 1e-9)))));
+  }
+};
+for (const tool of TOOLS) {
+  if (!tool.charts) continue;
+  const vals = Object.fromEntries(tool.inputs.map((i) => [i.key, i.default]));
+  chartOk(tool.id, tool.charts(vals));
+  for (const inp of tool.inputs) if (inp.kind === 'select') for (const o of inp.options) chartOk(`${tool.id} ${inp.key}=${o.value}`, tool.charts({ ...vals, [inp.key]: o.value }));
+  for (const inp of tool.inputs) if (inp.kind === 'number') {
+    let ok = true;
+    try { tool.charts({ ...vals, [inp.key]: NaN }); } catch { ok = false; }
+    expect(`charts survive blank ${tool.id}.${inp.key}`, ok);
+  }
+}
+expect('17+ tools have graphs', TOOLS.filter((x) => x.charts).length >= 17);
+expect('nice ticks 0..97', JSON.stringify(niceTicks(0, 97, 5)) === JSON.stringify([0, 20, 40, 60, 80, 100]));
+expect('nice ticks −3.2..7.9', (() => { const k = niceTicks(-3.2, 7.9, 5); return k[0] <= -3.2 && k[k.length - 1] >= 7.9 && k.length <= 8; })());
+near('valueAt interpolates', valueAt([[0, 0], [10, 20]], 2.5)!, 5);
+
+// Mohr: textbook σx 80, σy −20, τ 30 → σ1 = 30 + √(50²+30²) = 88.31
+near('Mohr σ1', GR.mohr(80, -20, 30).s1, 88.3095, 1e-5);
+near('Mohr σ2', GR.mohr(80, -20, 30).s2, -28.3095, 1e-5);
+near('Mohr θp = ½·atan(60/100) = 15.48°', GR.mohr(80, -20, 30).thetaP, 15.4819, 1e-4);
+// invariants: σ1 + σ2 = σx + σy and σ1·σ2 = σxσy − τ²
+for (const [a, b, c] of [[10, 50, -20], [-40, -10, 5], [0, 0, 12]]) {
+  const m = GR.mohr(a, b, c);
+  near(`Mohr trace ${a},${b},${c}`, m.s1 + m.s2, a + b, 1e-9);
+  near(`Mohr det ${a},${b},${c}`, m.s1 * m.s2, a * b - c * c, 1e-9);
+}
+// Pump: operating point lies on both curves
+{
+  const r = GR.operatingPoint(45, 60, 32, 12, 14)!;
+  near('pump: H on pump curve', r.pump(r.Q), r.H, 1e-9);
+  near('pump: H on system curve', r.system(r.Q), r.H, 1e-9);
+  expect('pump: no point when static ≥ shut-off', GR.operatingPoint(20, 60, 15, 25, 5) === null);
+}
+// Colebrook: satisfies its own equation; Moody chart values
+{
+  const f = GR.colebrook(1e5, 0.001);
+  near('Colebrook residual', -2 * Math.log10(0.001 / 3.7 + 2.51 / (1e5 * Math.sqrt(f))), 1 / Math.sqrt(f), 1e-9);
+  near('Moody Re 1e5, ε/D 0.001 → f ≈ 0.0222', f, 0.0222, 0.01);
+  near('Moody laminar Re 1000 → 0.064', GR.colebrook(1000, 0.01), 0.064, 1e-12);
+  near('Colebrook smooth 1e6 ≈ 0.0116', GR.colebrook(1e6, 0), 0.0116, 0.01);
+}
+// Psychrometrics: ASHRAE-type values at sea level
+{
+  const p = GR.psychro(30, 50, 0);
+  near('psychro 30 °C 50 %: W ≈ 13.3 g/kg', p.W * 1000, 13.3, 0.015);
+  near('psychro dew ≈ 18.4 °C', p.dew, 18.4, 0.01);
+  near('psychro h ≈ 64.2 kJ/kg', p.h, 64.2, 0.015);
+  near('psychro wet bulb ≈ 22.0 °C', p.wb, 22.0, 0.02);
+  near('psychro 100 % → dew = dry bulb', GR.psychro(25, 100, 0).dew, 25, 1e-9);
+  near('pressure at 1500 m ≈ 84.6 kPa', GR.pressureAtAltitude(1500), 84.56, 0.002);
+}
+// Sun: equinox at the equator, noon → altitude ≈ 90°; solstice day length at 21.4° N ≈ 13.3 h
+{
+  near('sun: Makkah 21 June noon altitude ≈ 87.9°', GR.sunPosition(21.4, 172, 12).alt, 90 - Math.abs(21.4 - 23.45), 0.003);
+  near('sun: day length at 21.4° N on 21 June ≈ 13.3 h', GR.sunPosition(21.4, 172, 12).dayLength, 13.3, 0.01);
+  near('sun: equator day length = 12 h', GR.sunPosition(0, 100, 9).dayLength, 12, 1e-9);
+  expect('sun: afternoon azimuth in the west half', (() => { const a = GR.sunPosition(30, 355, 15).az; return a > 180 && a < 270; })());
+  expect('sun: polar night', GR.sunPosition(80, 355, 12).dayLength === 0);
+}
+// Wall: 200 mm block + 50 mm XPS + plasters → R = 0.13+0.0278+0.1818+1.5625+0.0278+0.04
+{
+  const r = GR.wallU([{ k: 0.72, dMm: 20 }, { k: 1.1, dMm: 200 }, { k: 0.032, dMm: 50 }, { k: 0.72, dMm: 20 }], 24, 46);
+  near('wall R', r.R, 0.13 + 0.02 / 0.72 + 0.2 / 1.1 + 0.05 / 0.032 + 0.02 / 0.72 + 0.04, 1e-9);
+  near('wall last temperature = outside surface', r.temps[r.temps.length - 1] - r.q * GR.RSE, 46, 1e-9);
+}
+// Vibration
+{
+  const v = GR.vibration(400, 160, 0.05, 24.2);
+  near('vibration fn = √(k/m)/2π', v.fn, Math.sqrt(160000 / 400) / (2 * Math.PI), 1e-12);
+  near('transmissibility at r = √2 is 1', GR.transmissibility(Math.SQRT2, 0.1), 1, 1e-9);
+  near('static deflection = g/ωn²', v.staticMm, (9.80665 / (2 * Math.PI * v.fn) ** 2) * 1000, 1e-9);
+}
+// Cash flow: 100 000 then 5 × 30 000 at 10 % → NPV = 13 723.6, IRR 15.24 %
+{
+  const c = GR.cashflow(100000, 30000, 5, 10, 0);
+  near('NPV', c.npv, 13723.6, 1e-5);
+  near('IRR', c.irr!, 15.238, 1e-4);
+  near('payback 3.33 y', c.payback!, 10 / 3, 1e-9);
+  near('cumulative ends at NPV', c.cumulative[c.cumulative.length - 1][1], c.npv, 1e-9);
+  expect('no IRR when flows never repay', GR.cashflow(100000, 1000, 5, 10, 0).irr === null || GR.cashflow(100000, 1000, 5, 10, 0).irr! < 0);
+}
+// EVM (PMBOK example style)
+{
+  const e = GR.evm(2000000, 45, 40, 950000);
+  near('EV', e.EV, 800000, 1e-12);
+  near('CPI', e.CPI, 800000 / 950000, 1e-12);
+  near('SPI', e.SPI, 800000 / 900000, 1e-12);
+  near('EAC', e.EAC, 2000000 / (800000 / 950000), 1e-12);
+}
+// RC beam: capacity of the required steel equals Mu
+{
+  const r = GR.rcBeam(300, 540, 30, 420, 150);
+  expect('rc beam ok', r.ok);
+  if (r.ok) {
+    near('rc beam φMn(As,req) = Mu', r.capacity(r.asReq), 150, 1e-9);
+    near('rc beam As ≈ 760 mm²', r.As, 760, 0.02);
+  }
+  expect('rc beam too small', !GR.rcBeam(200, 200, 25, 420, 400).ok);
+  near('β1 at 40 MPa = 0.764', GR.beta1(40), 0.7643, 1e-3);
+}
+// Footing
+{
+  const f = GR.footing(1200, 200, 10, 0);
+  near('footing B (√6.6 = 2.569 → 2.60 m)', f.B, 2.6, 1e-9);
+  near('footing uniform q', f.qmax, 1320 / 6.76, 1e-9);
+  const g = GR.footing(1200, 200, 10, 300);
+  near('footing q total = P (trapezoid)', ((g.qmax + g.qmin) / 2) * g.B * g.B, g.Pt, 1e-9);
+  const h = GR.footing(1000, 300, 0, 400);
+  expect('footing triangular case', h.e > h.B / 6 && h.qmin === 0);
+  expect('footing overturning gives infinite q', !Number.isFinite(GR.footing(1000, 300, 0, 1000).qmax));
+  near('footing q total = P (triangle)', (h.qmax * h.contact * h.B) / 2, h.Pt, 1e-9);
+}
+// Water hammer: steel, 1.5 m/s → 1200·1.5·1000 Pa = 18 bar
+{
+  const w = GR.waterHammer(1200, 1.5, 800, 1, 6);
+  near('Joukowsky 18 bar', w.surgeBar, 18, 1e-9);
+  expect('rapid closure', w.rapid);
+  const s = GR.waterHammer(1200, 1.5, 800, 10, 6);
+  near('Michaud slow closure', s.headM, (2 * 800 * 1.5) / (9.80665 * 10), 1e-9);
+  near('surge curve continuous at 2L/a', w.surgeAt(w.tcr + 1e-9), w.surgeBar, 1e-6);
+}
+// Beam diagrams agree with the beam tool
+for (const sup of ['simple', 'cantilever', 'fixed'] as const)
+  for (const ld of ['udl', 'point'] as const) {
+    const b = M.beam(sup, ld, 20, 6, 200, 8356);
+    const d = GR.beamDiagrams(sup, ld, 20, 6, 200, 8356);
+    const xs = Array.from({ length: 601 }, (_, i) => (i * 6) / 600);
+    near(`beam ${sup}/${ld}: max |M|`, Math.max(...xs.map((x) => Math.abs(d.M(x)))), b.moment, 1e-6);
+    near(`beam ${sup}/${ld}: max |V|`, Math.max(...xs.map((x) => Math.abs(d.V(x)))), b.shear, 1e-6);
+    near(`beam ${sup}/${ld}: max δ`, Math.max(...xs.map((x) => d.y(x))), b.deflection, 1e-6);
+    near(`beam ${sup}/${ld}: δ(0) = 0`, d.y(0) + 1, 1, 1e-12);
+  }
 
 console.log(`${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

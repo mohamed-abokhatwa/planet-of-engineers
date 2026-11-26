@@ -17,6 +17,8 @@ import {
   type PipeMaterial,
 } from './calc';
 import { GROUP_ORDER, MORE_TOOLS } from './defs-more';
+import { EXTRA_CHARTS, GRAPH_GROUPS, GRAPH_TOOLS } from './defs-graph';
+import type { ChartDef } from './chart';
 
 type T = { en: string; ar: string };
 const t = (en: string, ar: string): T => ({ en, ar });
@@ -43,6 +45,8 @@ export interface ToolDef {
   desc: T;
   inputs: InputDef[];
   compute: (v: Vals) => { rows: ResultRow[]; note?: T } | null;
+  /** Interactive graphs drawn under the results (version 1.2). */
+  charts?: (v: Vals) => ChartDef[] | null;
 }
 
 const n = (v: Vals, k: string) => Number(v[k]);
@@ -337,11 +341,14 @@ const BASE_TOOLS: ToolDef[] = [
   },
 ];
 
+const ALL_GROUPS = [...GROUP_ORDER.slice(0, -1), ...GRAPH_GROUPS, ...GROUP_ORDER.slice(-1)];
 const order = (g: T) => {
-  const i = GROUP_ORDER.indexOf(g.en);
-  return i < 0 ? GROUP_ORDER.length : i;
+  const i = ALL_GROUPS.indexOf(g.en);
+  return i < 0 ? ALL_GROUPS.length : i;
 };
 /** Every tool, ordered by group (the sort is stable, so tools keep their order inside a group). */
-export const TOOLS: ToolDef[] = [...BASE_TOOLS, ...MORE_TOOLS].sort((a, b) => order(a.group) - order(b.group));
+export const TOOLS: ToolDef[] = [...BASE_TOOLS, ...MORE_TOOLS, ...GRAPH_TOOLS]
+  .map((x) => (EXTRA_CHARTS[x.id] && !x.charts ? { ...x, charts: EXTRA_CHARTS[x.id] } : x))
+  .sort((a, b) => order(a.group) - order(b.group));
 
 export const findTool = (id: string) => TOOLS.find((x) => x.id === id);

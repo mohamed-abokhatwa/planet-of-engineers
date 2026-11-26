@@ -1,4 +1,7 @@
 import type { Discipline } from '../lib/types';
+import { CONCEPTS } from './challengeConcepts';
+import { generatedChallenges } from './challengeFamilies';
+import { MORE_JOKES } from './jokes';
 
 type T = { en: string; ar: string };
 export interface Challenge {
@@ -246,7 +249,7 @@ export function challengeIndexFor(day: string) {
   return ((days % CHALLENGES.length) + CHALLENGES.length) % CHALLENGES.length;
 }
 
-export const JOKES: T[] = [
+const BASE_JOKES: T[] = [
   o('The world is engineers… and a few other people.', 'الدنيا عبارة عن مهندسين… وشوية ناس تانيين.'),
   o('“It’s a small change.” The four most expensive words on any project.', '«تعديل صغير بس» أغلى ثلاث كلمات في أي مشروع.'),
   o('Site weather forecast: 100% chance of a revised drawing.', 'نشرة الطقس في الموقع: احتمال 100٪ لنزول لوحة معدّلة.'),
@@ -260,3 +263,61 @@ export const JOKES: T[] = [
   o('Units matter. Ask anyone who has ordered 30 metres instead of 30 feet of anything.', 'الوحدات مهمة… اسأل أي حد طلب 30 متر بدل 30 قدم.'),
   o('“Will it work?” Engineer: “It depends.” Client: “On what?” Engineer: “Everything.”', '«هيشتغل؟» المهندس: «يعتمد». العميل: «على إيه؟» المهندس: «على كل حاجة».'),
 ];
+
+export const JOKES: T[] = [...BASE_JOKES, ...MORE_JOKES];
+
+/**
+ * The 1.2 bank: concept questions and calculated ones, then the original 32, interleaved so that the
+ * discipline changes from day to day. Its answer key is supabase/migrations/0007_challenge_keys2.sql.
+ */
+function interleave(list: Challenge[]): Challenge[] {
+  const by = new Map<Discipline, Challenge[]>();
+  for (const q of list) by.set(q.discipline, [...(by.get(q.discipline) ?? []), q]);
+  const queues = [...by.values()].sort((a, b) => b.length - a.length);
+  const out: Challenge[] = [];
+  // take from the fullest queues first so long runs of one discipline never happen
+  while (out.length < list.length) {
+    queues.sort((a, b) => b.length - a.length);
+    const last = out[out.length - 1]?.discipline;
+    const q = queues.find((x) => x.length && x[0].discipline !== last) ?? queues.find((x) => x.length)!;
+    out.push(q.shift()!);
+  }
+  return out;
+}
+/** Moves the right option to `slot` (only for questions whose options don't refer to each other). */
+function placeAnswer(q: Challenge, slot: number): Challenge {
+  const right = q.options[q.answer];
+  const rest = q.options.filter((_, i) => i !== q.answer);
+  rest.splice(slot, 0, right);
+  return { ...q, options: rest, answer: slot };
+}
+const written = [...CONCEPTS, ...CHALLENGES].filter((q, i, all) => all.findIndex((x) => x.q.en === q.q.en) === i);
+const calculated = generatedChallenges();
+// spread the right answers evenly over A–D across the whole bank
+const used = [0, 0, 0, 0];
+for (const q of calculated) used[q.answer]++;
+const placed = written.map((q) => {
+  const slot = used.indexOf(Math.min(...used));
+  used[slot]++;
+  return placeAnswer(q, slot);
+});
+export const CHALLENGES2: Challenge[] = interleave([...placed, ...calculated]);
+
+/** Same question for everyone on a given UTC day, in a bank of `size` questions. */
+export function challengeIndexIn(day: string, size: number) {
+  const [y, m, d] = day.split('-').map(Number);
+  const days = Math.floor(Date.UTC(y, m - 1, d) / 864e5);
+  return ((days % size) + size) % size;
+}
+
+/** A fresh order of joke indexes for a day, so the first jokes are not always the same. */
+export function jokeOrder(seed: number): number[] {
+  const idx = JOKES.map((_, i) => i);
+  let s = (seed * 2654435761) >>> 0;
+  for (let i = idx.length - 1; i > 0; i--) {
+    s = (s * 1103515245 + 12345) >>> 0;
+    const j = s % (i + 1);
+    [idx[i], idx[j]] = [idx[j], idx[i]];
+  }
+  return idx;
+}

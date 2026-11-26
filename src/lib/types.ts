@@ -181,6 +181,8 @@ export interface ModUser {
   answers: number;
   reportsAgainst: number;
   canPost: boolean;
+  avatarPath?: string | null;
+  photoReports?: number;
   sanctions: Sanction[];
 }
 export interface ModLogEntry {
@@ -264,6 +266,8 @@ export interface SalaryStats {
 export interface TodayChallenge {
   day: string;
   index: number;
+  /** 1 = original 32-question bank (database not updated yet), 2 = the 1.2 bank. */
+  bank: 1 | 2;
   answered: { choice: number; correct: boolean } | null;
 }
 

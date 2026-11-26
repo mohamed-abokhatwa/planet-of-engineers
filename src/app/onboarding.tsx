@@ -7,6 +7,7 @@ import { BlueprintGrid, Button, Chip, Row, Txt, haptic } from '../components/ui'
 import { PlanetMark } from '../components/PlanetMark';
 import { CountrySheet, SelectField } from '../components/Pickers';
 import { ExternalLink } from '../components/ExternalLink';
+import { RestoreSheet } from '../components/Account';
 import { column, fonts, radius, space, useColors, makeStyles } from '../theme';
 import { useApp } from '../lib/store';
 import { LANGUAGES } from '../lib/i18n';
@@ -31,6 +32,7 @@ export default function Onboarding() {
   const [countryOpen, setCountryOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [restoreOpen, setRestoreOpen] = useState(false);
   const fade = useState(() => new Animated.Value(0))[0];
 
   useEffect(() => {
@@ -110,6 +112,17 @@ export default function Onboarding() {
                   );
                 })}
               </Row>
+              {api.mode === 'live' ? (
+                <Pressable onPress={() => setRestoreOpen(true)} style={{ marginTop: space.lg, padding: space.sm }} accessibilityRole="button">
+                  <Txt v="small" center style={{ color: colors.accent, textDecorationLine: 'underline' }}>
+                    {locale === 'ar' ? 'لديك حساب؟ استرجعه بمفتاح الاسترجاع' : 'Already have an account? Restore it with your key'}
+                  </Txt>
+                </Pressable>
+              ) : null}
+              <RestoreSheet visible={restoreOpen} onClose={() => setRestoreOpen(false)} onRestored={() => {
+                setRestoreOpen(false);
+                router.replace('/(tabs)');
+              }} />
             </View>
           )}
 

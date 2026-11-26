@@ -374,4 +374,111 @@ do $$ begin
 end $$;
 reset role;
 
+-- ── 1.2: profile photos ──
+insert into auth.users (id) values ('bbbbbbbb-0000-0000-0000-000000000001'), ('bbbbbbbb-0000-0000-0000-000000000002'),
+  ('bbbbbbbb-0000-0000-0000-000000000003'), ('bbbbbbbb-0000-0000-0000-000000000004'), ('bbbbbbbb-0000-0000-0000-000000000005');
+insert into public.profiles (id, handle, discipline, country, years, role) values
+  ('bbbbbbbb-0000-0000-0000-000000000001', 'PhotoPat', 'civil', 'SA', 3, 'engineer'),
+  ('bbbbbbbb-0000-0000-0000-000000000002', 'Rep2', 'civil', 'SA', 3, 'engineer'),
+  ('bbbbbbbb-0000-0000-0000-000000000003', 'Rep3', 'civil', 'SA', 3, 'engineer'),
+  ('bbbbbbbb-0000-0000-0000-000000000004', 'Rep4', 'civil', 'SA', 3, 'engineer');
+select set_config('request.jwt.claim.sub', 'bbbbbbbb-0000-0000-0000-000000000001', false); set role authenticated;
+do $$ begin
+  perform set_my_avatar('bbbbbbbb-0000-0000-0000-000000000001/abc123def.jpg');
+  assert (select path from avatars_for(array['photopat'])) = 'bbbbbbbb-0000-0000-0000-000000000001/abc123def.jpg', 'photo set and listed (case-insensitive)';
+  perform ok('a user sets a photo and others can look it up by handle');
+  perform must_fail($q$select set_my_avatar('aaaaaaaa-0000-0000-0000-00000000000a/abc123def.jpg')$q$, 'invalid', 'cannot point the photo at another user''s folder');
+  perform must_fail($q$select set_my_avatar('bbbbbbbb-0000-0000-0000-000000000001/../x.jpg')$q$, 'invalid', 'path tricks are refused');
+  perform must_fail($q$update profiles set avatar_path = 'aaaaaaaa-0000-0000-0000-00000000000a/abc123def.jpg' where id = auth.uid()$q$, 'profiles_avatar_own', 'a direct update cannot borrow another user''s photo');
+  perform must_fail($q$select * from photo_reports$q$, 'permission denied', 'photo reports are private');
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', 'bbbbbbbb-0000-0000-0000-000000000002', false); set role authenticated;
+select report_photo('PhotoPat'); select report_photo('PhotoPat');
+reset role;
+select set_config('request.jwt.claim.sub', 'bbbbbbbb-0000-0000-0000-000000000003', false); set role authenticated;
+select report_photo('PhotoPat');
+do $$ begin
+  assert (select count(*) from avatars_for(array['PhotoPat'])) = 1, 'two different reporters: photo stays';
+  perform ok('reports are counted once per person');
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', 'bbbbbbbb-0000-0000-0000-000000000004', false); set role authenticated;
+select report_photo('PhotoPat');
+do $$ begin
+  assert (select count(*) from avatars_for(array['PhotoPat'])) = 0, 'third reporter removes the photo';
+  perform ok('a photo reported by three people is removed');
+  perform must_fail($q$select mod_remove_photo('PhotoPat')$q$, 'forbidden', 'non-staff cannot remove photos');
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', 'bbbbbbbb-0000-0000-0000-000000000001', false); set role authenticated;
+select set_my_avatar('bbbbbbbb-0000-0000-0000-000000000001/second_1.png');
+reset role;
+select set_config('request.jwt.claim.sub', 'aaaaaaaa-0000-0000-0000-00000000000a', false); set role authenticated;
+do $$ begin
+  assert (mod_user('PhotoPat')->>'avatarPath') like '%second_1.png', 'staff see the photo';
+  perform mod_remove_photo('PhotoPat');
+  assert (select count(*) from avatars_for(array['PhotoPat'])) = 0, 'removed by owner';
+  perform ok('the owner removes a photo, and mod_user shows it');
+end $$;
+reset role;
+
+-- ── 1.2: account recovery ──
+select set_config('request.jwt.claim.sub', 'bbbbbbbb-0000-0000-0000-000000000001', false); set role authenticated;
+select set_my_avatar('bbbbbbbb-0000-0000-0000-000000000001/third_1.jpg');
+create temp table _key as select create_recovery_key() as k;
+do $$ begin
+  assert has_recovery_key(), 'key exists';
+  assert (select k from _key) ~ '^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$', 'key format';
+  perform must_fail($q$select * from account_keys$q$, 'permission denied', 'key hashes are private');
+  -- some history that must move with the account
+  perform post_question('civil', 'Recovery test question about slabs', 'Body text long enough for the filter to accept it.', null, 'general', null, null);
+  perform ok('recovery key created, shown once, hash stored privately');
+end $$;
+reset role;
+-- a new phone signs in anonymously and already made a fresh profile
+select set_config('request.jwt.claim.sub', 'bbbbbbbb-0000-0000-0000-000000000005', false); set role authenticated;
+insert into profiles (id, handle, discipline, country, years, role) values (auth.uid(), 'FreshOne', 'civil', 'SA', 0, 'engineer');
+do $$ begin
+  assert (claim_account('PhotoPat', 'AAAA-AAAA-AAAA-AAAA')->>'ok')::boolean = false, 'wrong key refused';
+  assert (claim_account('PhotoPat', lower((select k from _key)))->>'ok')::boolean = true, 'right key accepted (any case, dashes optional)';
+  assert (select handle from profiles where id = auth.uid()) = 'PhotoPat', 'the new sign-in now owns the profile';
+  assert has_recovery_key(), 'the key keeps working on the new phone';
+  assert not exists (select 1 from profiles where handle = 'FreshOne'), 'the temporary profile was replaced';
+  perform ok('an account moves to a new phone with username + recovery key, history intact');
+end $$;
+reset role;
+do $$ begin
+  assert not exists (select 1 from auth.users where id = 'bbbbbbbb-0000-0000-0000-000000000001'), 'old sign-in removed';
+  assert (select count(*) from questions where author_id = 'bbbbbbbb-0000-0000-0000-000000000005') = 1, 'posts moved with the account';
+  assert (select count(*) from questions where author_id = 'bbbbbbbb-0000-0000-0000-000000000001') = 0, 'nothing left on the old id';
+  assert (select count(*) from profiles where lower(handle) = 'photopat') = 1, 'one profile with that name';
+  perform ok('the old sign-in is removed');
+end $$;
+select set_config('request.jwt.claim.sub', 'bbbbbbbb-0000-0000-0000-000000000002', false); set role authenticated;
+do $$ declare i int; begin
+  for i in 1..10 loop perform claim_account('PhotoPat', 'BBBB-BBBB-BBBB-BBBB'); end loop;
+  assert claim_account('PhotoPat', (select k from _key))->>'reason' = 'locked', 'locked after 10 wrong tries a day';
+  assert (select handle from profiles where id = auth.uid()) = 'Rep2', 'nothing moved';
+  perform ok('guessing is locked after 10 wrong keys in a day');
+end $$;
+reset role;
+
+-- ── 1.2: larger daily-challenge bank, old function untouched ──
+create temp table _want as select answer from challenge_keys2 where idx = challenge_index2((now() at time zone 'utc')::date);
+grant select on _want to authenticated;
+select set_config('request.jwt.claim.sub', 'bbbbbbbb-0000-0000-0000-000000000003', false); set role authenticated;
+do $$ begin
+  assert (answer_challenge2((select answer from _want))->>'correct')::boolean, 'graded against the new bank';
+  perform must_fail($q$select challenge_index2(current_date)$q$, 'permission denied', 'index helper is private');
+  assert challenge_bank2() >= 365, 'bank size is public to the app';
+  perform ok('1.2 answers are graded against the new bank; old apps keep the old one');
+end $$;
+reset role;
+do $$ begin
+  assert (select count(*) from challenge_keys2) >= 365, 'new bank has a year of questions';
+  assert (select count(*) from challenge_keys) = 32, '1.0/1.1 bank unchanged';
+  perform ok('the new bank has at least a year of questions');
+end $$;
+
 select 'TOTAL PASSED: ' || n from public._t;
