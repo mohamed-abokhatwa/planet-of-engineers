@@ -187,3 +187,37 @@ Location, contacts, messages, audio, health, web history, device IDs for ads: **
 > • جاوب على سؤال في تخصصك.
 > • شارك راتبك دون أن يعرفك أحد في **بوصلة الرواتب**: الأرقام تظهر بعد مشاركة 5 مهندسين في نفس الفئة، ولا أحد يرى أي مشاركة فردية.
 > شكرًا ليك. كل مشاركة بدري بتخلي الكوكب أفيد للمهندس اللي بعدك.
+
+
+## Version 1.2.0 (submitted to App Review 26 Nov 2026)
+
+Screenshots: `store/screenshots/` (Emerald look, 8 per language: planet, beam graphs, pump curve, Mohr's circle, tools, SOS, campus, salary).
+iPhone 6.3" (1206 x 2622) is the required set in App Store Connect; 6.9" (1290 x 2796) uploaded as the large-display set; iPad 13" (2064 x 2752); Android 1080 x 1920.
+Apple rejects emoji in the description: keep section titles plain.
+
+### Arabic (ar) App Store localization
+- Name: كوكب المهندسين
+- Subtitle: أدوات ورسوم ومجتمع المهندسين
+- Keywords: مهندس,هندسة,حاسبة,مدني,إنشائي,كهرباء,ميكانيكا,تكييف,خرسانة,حديد,رواتب,طلاب,وحدات,Engineers
+- Promotional text: 59 أداة هندسية دون إنترنت مع رسوم بيانية تفاعلية، ونجدة الموقع، وبوصلة الرواتب، ومساحة للطلاب.
+
+### What's new 1.2 (EN)
+What's new in 1.2
+- Interactive graphs: 12 new tools (Mohr's circle, pump curves, Moody and psychrometric charts, sun path, wall U-value, vibration, water hammer, RC beam, footing, NPV/IRR, earned value) and graphs on beams, buckling, voltage drop, pipes, UPS and more. Touch and slide to read values
+- Add your profile photo; it shows on your engineer card
+- Your account now survives reinstalling, and a recovery key restores it on a new phone
+- Campus is now in the tab bar
+- 450+ daily questions and 180+ jokes, so they rarely repeat
+- New gold and green look
+
+### What's new 1.2 (AR)
+الجديد في 1.2
+- رسوم بيانية تفاعلية: 12 أداة جديدة (دائرة مور، منحنيات المضخات، مخطط مودي والمخطط السيكرومتري، مسار الشمس، قيمة U للحوائط، الاهتزاز، الطرق المائي، الكمرات الخرسانية، القواعد، صافي القيمة الحالية والعائد، القيمة المكتسبة) ورسوم للكمرات والأعمدة وهبوط الجهد والمواسير والـ UPS وغيرها. المس واسحب لقراءة القيم
+- أضف صورتك الشخصية لتظهر على بطاقة المهندس
+- حسابك يبقى بعد إعادة تثبيت التطبيق، ومفتاح الاسترداد يعيده على هاتف جديد
+- مساحة الطلاب أصبحت في الشريط السفلي
+- أكثر من 450 سؤالًا يوميًا وأكثر من 180 نكتة حتى لا تتكرر
+- مظهر جديد ذهبي وأخضر
+
+### Promotional text (EN)
+59 offline engineering tools with interactive graphs, Site SOS, Salary Compass and a Campus for students.
