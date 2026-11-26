@@ -1,5 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, View } from 'react-native';
+import { useState } from 'react';
+import { Image, Pressable, View } from 'react-native';
+import { useAvatarUrl } from '../lib/avatars';
+import { Sheet } from './Sheet';
 import { Row, Txt, haptic } from './ui';
 import { fonts, radius, useColors, makeStyles, useTheme } from '../theme';
 import { useApp } from '../lib/store';
@@ -38,13 +41,67 @@ const DISC_COLOR_LIGHT: Record<Discipline, string> = {
 };
 export const useDiscColors = () => (useTheme().name === 'light' ? DISC_COLOR_LIGHT : DISC_COLOR);
 
-export function Avatar({ handle, discipline, size = 36 }: { handle: string; discipline: Discipline; size?: number }) {
+/**
+ * Initials in the discipline colour, or the person's photo when they have one.
+ * `uri` overrides the lookup (your own photo); `uri={null}` forces initials.
+ */
+export function Avatar({ handle, discipline, size = 36, uri }: { handle: string; discipline: Discipline; size?: number; uri?: string | null }) {
   const styles = useStyles();
   const c = useDiscColors()[discipline];
+  const looked = useAvatarUrl(handle, uri === undefined);
+  const photo = uri === undefined ? looked : uri;
+  const [broken, setBroken] = useState<string | null>(null);
+  const shape = { width: size, height: size, borderRadius: size / 3.2, borderColor: c };
+  if (photo && broken !== photo) {
+    return (
+      <View style={[styles.avatar, shape, { overflow: 'hidden', backgroundColor: `${c}22` }]}>
+        <Image source={{ uri: photo }} style={{ width: size, height: size }} onError={() => setBroken(photo)} accessibilityIgnoresInvertColors />
+      </View>
+    );
+  }
   return (
-    <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 3.2, borderColor: c, backgroundColor: `${c}22` }]}>
+    <View style={[styles.avatar, shape, { backgroundColor: `${c}22` }]}>
       <Txt style={{ fontFamily: fonts.monoSemi, fontSize: size * 0.38, lineHeight: size * 0.5, color: c, textAlign: 'center' }}>{initials(handle)}</Txt>
     </View>
+  );
+}
+
+/** An avatar that opens the photo full size, with a way to report it. */
+export function TappableAvatar({ handle, discipline, size = 36 }: { handle: string; discipline: Discipline; size?: number }) {
+  const colors = useColors();
+  const { tr, api, prefs } = useApp();
+  const photo = useAvatarUrl(handle);
+  const [open, setOpen] = useState(false);
+  const [reported, setReported] = useState(false);
+  const mine = prefs.profile.handle.toLowerCase() === handle.toLowerCase();
+  if (!photo) return <Avatar handle={handle} discipline={discipline} size={size} />;
+  return (
+    <>
+      <Pressable onPress={() => setOpen(true)} accessibilityRole="imagebutton" accessibilityLabel={`@${handle}`} hitSlop={6}>
+        <Avatar handle={handle} discipline={discipline} size={size} />
+      </Pressable>
+      <Sheet visible={open} onClose={() => setOpen(false)} title={`@${handle}`}>
+        <Image source={{ uri: photo }} style={{ width: 240, height: 240, borderRadius: radius.lg, alignSelf: 'center' }} accessibilityIgnoresInvertColors />
+        {mine ? null : reported ? (
+          <Txt v="small" center style={{ marginTop: 16, color: colors.good }}>
+            {tr({ en: 'Thanks. Our moderators will review this photo.', ar: 'شكرًا. سيراجع المشرفون هذه الصورة.' })}
+          </Txt>
+        ) : (
+          <Pressable
+            onPress={() => {
+              haptic.light();
+              api.reportPhoto(handle).catch(() => {});
+              setReported(true);
+            }}
+            style={{ marginTop: 16, alignSelf: 'center', flexDirection: 'row', gap: 6, alignItems: 'center', padding: 8 }}
+            accessibilityRole="button"
+          >
+            <Ionicons name="flag-outline" size={15} color={colors.bad} />
+            <Txt style={{ color: colors.bad, fontSize: 14 }}>{tr({ en: 'Report this photo', ar: 'الإبلاغ عن هذه الصورة' })}</Txt>
+          </Pressable>
+        )}
+      </Sheet>
+    </>
   );
 }
 
@@ -65,7 +122,7 @@ export function AuthorLine({ author, time }: { author: Author; time?: string }) 
   const { disc } = useApp();
   return (
     <Row gap={10}>
-      <Avatar handle={author.handle} discipline={author.discipline} size={32} />
+      <TappableAvatar handle={author.handle} discipline={author.discipline} size={32} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Row gap={6}>
           <Txt numberOfLines={1} style={{ fontFamily: fonts.sansSemi, fontSize: 13.5, flexShrink: 1, writingDirection: 'ltr' }}>

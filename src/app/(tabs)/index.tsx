@@ -12,7 +12,7 @@ import { column, fonts, radius, space, useColors, makeStyles } from '../../theme
 import { useApp, useLoad } from '../../lib/store';
 import { countryName, flag } from '../../lib/countries';
 import { fmtNum } from '../../lib/format';
-import { JOKES } from '../../data/challenges';
+import { JOKES, jokeOrder } from '../../data/challenges';
 import { findTool } from '../../tools/defs';
 import { MenuCard } from '../../components/Campus';
 import { NoticeBanner } from '../../components/NoticeBanner';
@@ -36,7 +36,10 @@ export default function PlanetScreen() {
   const me = useLoad((a) => a.meStats());
   const sos = useLoad((a) => a.listQuestions('new', null));
   const leaders = useLoad((a) => a.leaderboard(null));
-  const [joke, setJoke] = useState(() => new Date().getDate() % JOKES.length);
+  // a different shuffled order every day, so jokes don't repeat until all of them have been seen
+  const [order] = useState(() => jokeOrder(Math.floor(Date.now() / 864e5)));
+  const [jokePos, setJokePos] = useState(0);
+  const joke = order[jokePos % order.length];
   const p = prefs.profile;
 
   return (
@@ -63,7 +66,7 @@ export default function PlanetScreen() {
             </Txt>
           </View>
           <Pressable onPress={() => router.navigate('/(tabs)/me')} accessibilityLabel={t('tabMe')}>
-            <Avatar handle={p.handle || 'PE'} discipline={p.discipline} size={44} />
+            <Avatar handle={p.handle || 'PE'} discipline={p.discipline} size={44} uri={p.avatarUrl ?? null} />
           </Pressable>
         </Row>
 
@@ -105,7 +108,7 @@ export default function PlanetScreen() {
         {/* Students first see their campus */}
         {p.role === 'student' ? (
           <View style={{ marginTop: space.md }}>
-            <MenuCard icon="school-outline" title={t('campus')} sub={p.universityName ?? t('campusCardBody')} onPress={() => router.push('/campus')} />
+            <MenuCard icon="school-outline" title={t('campus')} sub={p.universityName ?? t('campusCardBody')} onPress={() => router.navigate('/(tabs)/campus')} />
           </View>
         ) : null}
 
@@ -121,7 +124,7 @@ export default function PlanetScreen() {
               title={t('campus')}
               sub={p.mentor && me.data?.askedToMe ? t('askedToMeSub', { n: me.data.askedToMe }) : t('campusCardBody')}
               badge={p.mentor ? me.data?.askedToMe : undefined}
-              onPress={() => router.push('/campus')}
+              onPress={() => router.navigate('/(tabs)/campus')}
             />
           </View>
         ) : null}
@@ -195,7 +198,7 @@ export default function PlanetScreen() {
           <Pressable
             onPress={() => {
               haptic.light();
-              setJoke((j) => (j + 1) % JOKES.length);
+              setJokePos((j) => j + 1);
             }}
             style={{ marginTop: space.sm, alignSelf: rtl ? 'flex-start' : 'flex-end' }}
             accessibilityRole="button"

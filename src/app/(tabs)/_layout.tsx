@@ -13,6 +13,7 @@ const TABS: Record<string, { icon: [IconName, IconName]; label: StringKey }> = {
   index: { icon: ['planet-outline', 'planet'], label: 'tabPlanet' },
   tools: { icon: ['construct-outline', 'construct'], label: 'tabTools' },
   sos: { icon: ['help-buoy-outline', 'help-buoy'], label: 'tabSos' },
+  campus: { icon: ['school-outline', 'school'], label: 'tabCampus' },
   salary: { icon: ['compass-outline', 'compass'], label: 'tabSalary' },
   me: { icon: ['person-circle-outline', 'person-circle'], label: 'tabMe' },
 };
@@ -46,7 +47,7 @@ function TabBar({ state, navigateToTab }: BottomTabBarProps) {
               style={styles.item}
             >
               <Ionicons name={focused ? tab.icon[1] : tab.icon[0]} size={22} color={focused ? colors.accent : colors.textMuted} />
-              <Text style={[styles.label, { fontFamily: rtl ? fonts.arabicMedium : fonts.sansMedium, fontSize: rtl ? 11.5 : 10.5 }, focused && { color: colors.accent }]}>{t(tab.label)}</Text>
+              <Text numberOfLines={1} style={[styles.label, { fontFamily: rtl ? fonts.arabicMedium : fonts.sansMedium, fontSize: rtl ? 11 : 10 }, focused && { color: colors.accent }]}>{t(tab.label)}</Text>
               {focused ? <View style={styles.indicator} /> : null}
             </Pressable>
           );
@@ -63,6 +64,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" />
       <Tabs.Screen name="tools" />
       <Tabs.Screen name="sos" />
+      <Tabs.Screen name="campus" />
       <Tabs.Screen name="salary" />
       <Tabs.Screen name="me" />
     </Tabs>

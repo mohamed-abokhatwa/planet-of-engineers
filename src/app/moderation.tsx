@@ -8,6 +8,7 @@ import { Badge, EmptyCard, Field, modErrKey } from '../components/Campus';
 import { Sheet } from '../components/Sheet';
 import { Button, Card, Chip, Divider, Loader, Row, Screen, Txt, haptic } from '../components/ui';
 import { space, useColors } from '../theme';
+import { clearAvatars } from '../lib/avatars';
 import { useApp, useLoad } from '../lib/store';
 import { timeAgo } from '../lib/format';
 import type { StringKey } from '../lib/i18n';
@@ -123,7 +124,7 @@ function Queue() {
 
 function Users({ isOwner }: { isOwner: boolean }) {
   const colors = useColors();
-  const { t, api, locale, disc, roleName } = useApp();
+  const { t, tr, api, locale, disc, roleName } = useApp();
   const [handle, setHandle] = useState('');
   const [user, setUser] = useState<ModUser | null>(null);
   const [busy, setBusy] = useState(false);
@@ -207,6 +208,17 @@ function Users({ isOwner }: { isOwner: boolean }) {
             style={{ marginTop: space.md, backgroundColor: kind === 'ban' ? colors.bad : undefined }}
           />
           {!user.canPost ? <Button label={t('lift')} variant="outline" onPress={() => run(() => api.modLift(user.handle))} style={{ marginTop: space.sm }} /> : null}
+          {user.avatarPath ? (
+            <Button
+              label={`${tr({ en: 'Remove profile photo', ar: 'حذف الصورة الشخصية' })}${user.photoReports ? ` (${user.photoReports} ⚑)` : ''}`}
+              variant="outline"
+              onPress={() => run(async () => {
+                await api.modRemovePhoto(user.handle);
+                clearAvatars();
+              })}
+              style={{ marginTop: space.sm }}
+            />
+          ) : null}
 
           {isOwner ? (
             <>

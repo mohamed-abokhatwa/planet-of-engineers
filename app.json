@@ -2,7 +2,7 @@
   "expo": {
     "name": "Planet of Engineers",
     "slug": "planet-of-engineers",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -64,13 +64,14 @@
         "expo-image-picker",
         {
           "photosPermission": "Planet of Engineers uses your photos only when you choose to attach a picture of a technical problem to a Site SOS question.",
-          "cameraPermission": false,
+          "cameraPermission": "Planet of Engineers uses the camera only when you take your profile photo or a photo for a Site SOS question.",
           "microphonePermission": false
         }
       ],
       "expo-web-browser",
       "expo-sharing",
-      "@sentry/react-native"
+      "@sentry/react-native",
+      "expo-secure-store"
     ],
     "scheme": "planetofengineers",
     "backgroundColor": "#08130F",

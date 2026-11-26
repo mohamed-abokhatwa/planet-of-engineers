@@ -72,7 +72,6 @@ function Root() {
         <Stack.Screen name="salary-share" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="leaderboard" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="card" options={{ animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="campus" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="university" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="community/[id]" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="feed" options={{ animation: 'slide_from_right' }} />

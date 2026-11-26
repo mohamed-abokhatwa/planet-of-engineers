@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, Switch, View } from 'react-native';
-import { Avatar, LevelBadge } from '../../components/People';
+import { LevelBadge } from '../../components/People';
 import { ExternalLink } from '../../components/ExternalLink';
 import { Sheet } from '../../components/Sheet';
 import { Button, Card, Divider, Loader, Row, Screen, Txt, haptic } from '../../components/ui';
@@ -13,6 +13,7 @@ import { countryName, flag } from '../../lib/countries';
 import { scheduleChallengeReminder } from '../../lib/notifications';
 import { LINKS, SUPPORT_EMAIL } from '../../lib/links';
 import { MenuCard } from '../../components/Campus';
+import { MyPhoto, RecoveryCard } from '../../components/Account';
 
 const THEMES: { mode: ThemeMode; icon: keyof typeof Ionicons.glyphMap; label: { en: string; ar: string } }[] = [
   { mode: 'dark', icon: 'moon-outline', label: { en: 'Dark', ar: 'داكن' } },
@@ -40,7 +41,7 @@ export default function MeScreen() {
 
       <Card>
         <Row gap={space.md}>
-          <Avatar handle={p.handle || 'PE'} discipline={p.discipline} size={60} />
+          <MyPhoto size={60} />
           <View style={{ flex: 1 }}>
             <Txt v="heading" style={{ writingDirection: 'ltr' }}>@{p.handle}</Txt>
             <Txt v="small">
@@ -180,6 +181,12 @@ export default function MeScreen() {
             thumbColor={prefs.reminders ? colors.accent : colors.textMuted}
           />
         </Row>
+        {api.mode === 'live' ? (
+          <>
+            <Divider />
+            <RecoveryCard />
+          </>
+        ) : null}
         <Divider />
         <Txt v="label" style={{ marginBottom: 6 }}>
           {t('about')}
@@ -209,7 +216,7 @@ export default function MeScreen() {
         </Txt>
       </Pressable>
       <Txt v="mono" center style={{ fontSize: 10.5, color: colors.textFaint }}>
-        {t("appName")} · v1.1 · {api.mode}
+        {t("appName")} · v1.2 · {api.mode}
       </Txt>
 
       {/* In-app confirmation (works everywhere, including the web preview) */}

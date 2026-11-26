@@ -64,6 +64,7 @@ export default function ToolsScreen() {
             </Txt>
             <Txt v="small">{tr(tool.desc)}</Txt>
           </View>
+          {tool.charts ? <Ionicons name="analytics-outline" size={15} color={colors.cyan} accessibilityLabel={tr({ en: 'Has interactive graph', ar: 'به رسم تفاعلي' })} /> : null}
           {favs.includes(tool.id) ? <Ionicons name="star" size={14} color={colors.accent} /> : null}
           <Ionicons name={chevron} size={18} color={colors.textMuted} />
         </Row>

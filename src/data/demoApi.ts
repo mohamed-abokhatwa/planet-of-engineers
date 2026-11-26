@@ -1,8 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { Api, Profile } from './api';
+import type { Api, ClaimResult, Profile } from './api';
 import { MIN_SALARY_COUNT, percentile, utcDay, weekStart } from './api';
 import { AUTHORS, DEMO_LEADERS, DEMO_PLANET, SEED_ANSWERS, SEED_QUESTIONS, demoSalaries } from './seed';
-import { CHALLENGES, challengeIndexFor } from './challenges';
+import { CHALLENGES2, challengeIndexIn } from './challenges';
 import { checkPostText, isValidHandle } from '../lib/moderation';
 import {
   bandFor, YEARS_BANDS, type Answer, type AskInput, type Author, type Discipline, type FeedQuery, type LeaderScope, type ModAction, type ModItem, type ModKind,
@@ -153,7 +153,7 @@ export class DemoApi implements Api {
   async todayChallenge() {
     await this.load();
     const day = utcDay();
-    return { day, index: challengeIndexFor(day), answered: this.s.challenges[day] ?? null };
+    return { day, index: challengeIndexIn(day, CHALLENGES2.length), bank: 2 as const, answered: this.s.challenges[day] ?? null };
   }
 
   async answerChallenge(choice: number) {
@@ -161,7 +161,7 @@ export class DemoApi implements Api {
     const day = utcDay();
     const existing = this.s.challenges[day];
     if (existing) return { correct: existing.correct };
-    const correct = CHALLENGES[challengeIndexFor(day)].answer === choice;
+    const correct = CHALLENGES2[challengeIndexIn(day, CHALLENGES2.length)].answer === choice;
     this.s.challenges[day] = { choice, correct };
     if (correct) this.s.reputation += 1;
     this.save();
@@ -486,6 +486,38 @@ export class DemoApi implements Api {
     this.s.salary = input;
     this.save();
     return { ok: true as const, value: true as const };
+  }
+
+  async restoreProfile() {
+    await this.load();
+    return this.s.profile;
+  }
+
+  // Photos stay on this device in demo mode.
+  async setAvatar(localUri: string | null) {
+    await this.load();
+    if (this.s.profile) this.s.profile = { ...this.s.profile, avatarUrl: localUri };
+    this.save();
+    return localUri;
+  }
+
+  async avatarsFor(handles: string[]) {
+    await this.load();
+    const me = this.s.profile;
+    return me?.avatarUrl && handles.some((h) => h.toLowerCase() === me.handle.toLowerCase()) ? { [me.handle.toLowerCase()]: me.avatarUrl } : {};
+  }
+
+  async reportPhoto() {}
+  async modRemovePhoto() {}
+
+  async hasRecoveryKey() {
+    return false;
+  }
+  async createRecoveryKey(): Promise<string> {
+    throw new Error('demo');
+  }
+  async claimAccount(): Promise<ClaimResult> {
+    return { ok: false, reason: 'invalid' };
   }
 
   async deleteAccount() {

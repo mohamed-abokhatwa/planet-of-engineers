@@ -628,6 +628,232 @@ def percent(v):
     return r
 
 
+# ───────────────────────── Graph tools (1.2) ─────────────────────────
+
+def _hhmm(h):
+    m = math.floor(h * 60 + 0.5)
+    return f"{(m // 60) % 24:02d}:{m % 60:02d}"
+
+
+def mohr(v):
+    sx, sy, t = f(v, 'sx'), f(v, 'sy'), f(v, 'txy')
+    if not fin(sx, sy, t): return None
+    # eigenvalues of the stress tensor
+    tr, det = sx + sy, sx * sy - t * t
+    disc = math.sqrt(max(0.0, tr * tr / 4 - det))
+    s1, s2 = tr / 2 + disc, tr / 2 - disc
+    # direction of the σ1 eigenvector
+    if abs(s1 - sy) > 1e-12 or abs(t) > 1e-12:
+        ang = math.degrees(math.atan2(t, s1 - sy))
+    else:
+        ang = 90.0
+    while ang > 90: ang -= 180
+    while ang <= -90: ang += 180
+    return {('Principal stress σ1', 'MPa'): s1, ('Principal stress σ2', 'MPa'): s2, ('Maximum in-plane shear', 'MPa'): (s1 - s2) / 2,
+            ('Centre (average stress)', 'MPa'): tr / 2, ('Principal angle θp', '°'): ang, ('Max-shear angle θs', '°'): ang - 45}
+
+
+def _beta1(fc):
+    if fc <= 28: return 0.85
+    return max(0.65, 0.85 - 0.05 * (fc - 28) / 7)
+
+
+def rcbeam(v):
+    Mu, b, d, fc, fy, bar = f(v, 'Mu'), f(v, 'b'), f(v, 'd'), f(v, 'fc'), f(v, 'fy'), f(v, 'bar')
+    if not ok(Mu, b, d, fc, fy, bar): return None
+    Mn = Mu * 1e6 / 0.9
+    k = 2 * Mn / (0.85 * fc * b)
+    if d * d < k:
+        return {('Section', ''): 'Too small: increase b or d', ('Rn = Mu/(φbd²)', 'MPa'): Mn / (b * d * d)}
+    a = d - math.sqrt(d * d - k)  # depth of the stress block
+    as_req = 0.85 * fc * b * a / fy
+    as_min = max(0.25 * math.sqrt(fc), 1.4) / fy * b * d
+    As = max(as_req, as_min)
+    b1 = _beta1(fc)
+    a2 = As * fy / (0.85 * fc * b)
+    cd = a2 / b1 / d
+    as_max = 0.85 * fc * b * b1 * 0.375 * d / fy
+    bar_a = math.pi * bar * bar / 4
+    cnt = max(2, math.ceil(As / bar_a - 1e-9))
+    okk = As <= as_max
+    return {('Steel required As', 'mm²'): as_req, ('Minimum steel As,min', 'mm²'): as_min, ('Steel to provide', 'mm²'): As,
+            ('Bars', ''): f"{cnt} Ø{bar:g}", ('Provided area', 'mm²'): cnt * bar_a, ('Steel ratio ρ', '%'): As / (b * d) * 100,
+            ('Neutral axis c/d', ''): cd,
+            ('Tension-controlled (c/d ≤ 0.375)?', ''): 'Yes' if okk else 'No — use compression steel or a deeper section'}
+
+
+def footing(v):
+    P, qa, ex, M = f(v, 'P'), f(v, 'qa'), f(v, 'extra'), f(v, 'M')
+    if not ok(P, qa) or not ex >= 0 or not M >= 0: return None
+    Pt = P * (1 + ex / 100)
+    A = Pt / qa
+    B = math.ceil(math.sqrt(A) / 0.05 - 1e-9) * 0.05
+    e = M / Pt
+    size = f"{B:.2f} × {B:.2f}"
+    if e >= B / 2:
+        return {('Footing size B × B', 'm'): size, ('Eccentricity e = M/P', 'm'): e, ('Stability', ''): 'Overturning: e ≥ B/2 — enlarge the footing'}
+    if e <= B / 6:
+        qmax, qmin = Pt / B**2 + 6 * M / B**3, Pt / B**2 - 6 * M / B**3  # P/A ± M/S
+    else:
+        qmax, qmin = 4 * Pt / (3 * B * (B - 2 * e)), 0.0
+    return {('Required area', 'm²'): A, ('Footing size B × B', 'm'): size, ('Eccentricity e = M/P', 'm'): e, ('Kern limit B/6', 'm'): B / 6,
+            ('Maximum soil pressure', 'kPa'): qmax, ('Minimum soil pressure', 'kPa'): qmin}
+
+
+def pumpcurve(v):
+    H0, Qr, Hr, Hs, hf = f(v, 'H0'), f(v, 'Qr'), f(v, 'Hr'), f(v, 'Hs'), f(v, 'hf')
+    if not ok(H0, Qr, Hr, hf) or not Hs >= 0 or Hr >= H0: return None
+    if H0 <= Hs: return {('Operating point', ''): 'None: static head ≥ shut-off head'}
+    # pump H = H0 − a Q², system H = Hs + c Q²
+    a_, c_ = (H0 - Hr) / Qr**2, hf / Qr**2
+    Q = math.sqrt((H0 - Hs) / (a_ + c_))
+    H = H0 - a_ * Q * Q
+    return {('Operating flow', 'm³/h'): Q, ('Operating head', 'm'): H, ('Flow vs rated', '%'): Q / Qr * 100, ('Hydraulic power', 'kW'): 1000 * G * Q / 3600 * H / 1000}
+
+
+def moody(v):
+    Re, eps, D = f(v, 'Re'), f(v, 'eps'), f(v, 'D')
+    if not ok(Re, D) or not eps >= 0: return None
+    rr = eps / D
+    fr = colebrook(Re, rr)
+    reg = 'Laminar (f = 64/Re)' if Re < 2300 else 'Transitional (uncertain)' if Re < 4000 else 'Turbulent'
+    return {('Darcy friction factor f', ''): fr, ('Relative roughness ε/D', ''): rr, ('Flow regime', ''): reg, ('Fanning factor (= f/4)', ''): fr / 4}
+
+
+def _ps(T):
+    return 0.61094 * math.exp(17.625 * T / (T + 243.04))
+
+
+def psychro(v):
+    T, RH, z = f(v, 'T'), f(v, 'RH'), f(v, 'z')
+    if not fin(T, RH, z) or RH <= 0 or RH > 100 or T < -30 or T > 60 or z < -400 or z > 6000: return None
+    p = 101.325 * (1 - 0.0065 * z / 288.15) ** 5.2559
+    pw = RH / 100 * _ps(T)
+    W = 0.621945 * pw / (p - pw)
+    lo, hi = -90.0, T + 1e-9
+    for _ in range(200):  # dew point: temperature where saturation pressure = pw
+        mid = (lo + hi) / 2
+        if _ps(mid) < pw: lo = mid
+        else: hi = mid
+    dew = (lo + hi) / 2
+    wb = T * math.atan(0.151977 * (RH + 8.313659) ** 0.5) + math.atan(T + RH) - math.atan(RH - 1.676331) + 0.00391838 * RH ** 1.5 * math.atan(0.023101 * RH) - 4.686035
+    h = 1.006 * T + W * (2501 + 1.86 * T)
+    vol = 287.042 * (T + 273.15) * (1 + 1.607858 * W) / (p * 1000)
+    return {('Dew point', '°C'): dew, ('Wet-bulb temperature', '°C'): wb, ('Humidity ratio', 'g/kg'): W * 1000, ('Enthalpy', 'kJ/kg'): h,
+            ('Specific volume', 'm³/kg'): vol, ('Air pressure', 'kPa'): p}
+
+
+def vibration(v):
+    m, k, z, fr = f(v, 'm'), f(v, 'k') * 1000, f(v, 'zeta') / 100, f(v, 'f')
+    if not ok(m, k, fr) or not z >= 0 or z >= 1: return None
+    wn = math.sqrt(k / m)
+    fn = wn / (2 * math.pi)
+    r = fr / fn
+    num, den = 1 + (2 * z * r) ** 2, (1 - r * r) ** 2 + (2 * z * r) ** 2
+    T = math.sqrt(num / den)
+    return {('Natural frequency fn', 'Hz'): fn, ('Frequency ratio f/fn', ''): r, ('Transmissibility T', ''): T,
+            ('Isolation efficiency', '%'): (1 - T) * 100 if T < 1 else 0, ('Static deflection', 'mm'): G / wn**2 * 1000}
+
+
+WAVE = {'steel': 1200, 'ductile': 1100, 'concrete': 1000, 'pvc': 400, 'hdpe': 300}
+
+
+def hammer(v):
+    a = WAVE.get(v['mat'])
+    dv, L, tc, p = f(v, 'dv'), f(v, 'L'), f(v, 'tc'), f(v, 'p')
+    if not a or not ok(dv, L, tc) or not p >= 0: return None
+    tcr = 2 * L / a
+    rapid = tc <= tcr
+    dp = 1000 * a * dv if rapid else 1000 * 2 * L * dv / tc  # Pa: Joukowsky ρaΔv, or Michaud ρ·2LΔv/tc
+    return {('Wave speed a', 'm/s'): a, ('Critical time 2L/a', 's'): tcr, ('Closure', ''): 'Rapid: full Joukowsky surge' if rapid else 'Slow: reduced surge',
+            ('Surge head', 'm'): dp / (1000 * G), ('Surge pressure', 'bar'): dp / 1e5, ('Maximum pressure', 'bar'): p + dp / 1e5}
+
+
+KW = {'plaster': 0.72, 'brick': 0.77, 'block': 1.1, 'concrete': 1.75, 'stone': 2.3, 'gypsum': 0.25, 'eps': 0.035, 'xps': 0.032, 'rockwool': 0.037, 'pu': 0.025}
+
+
+def wallu(v):
+    tin, tout = f(v, 'tin'), f(v, 'tout')
+    layers = []
+    for i in range(1, 5):
+        m = v[f'm{i}']
+        d = 0.0 if m == 'none' else f(v, f'd{i}')
+        if not d >= 0: return None
+        layers.append((KW.get(m, 0), d))
+    if not fin(tin, tout) or not any(k > 0 and d > 0 for k, d in layers): return None
+    R = 0.13 + 0.04 + sum(d / 1000 / k for k, d in layers if k > 0 and d > 0)
+    U = 1 / R
+    q = U * (tin - tout)
+    return {('Total resistance R', 'm²·K/W'): R, ('U-value', 'W/m²·K'): U, ('Heat flow (per m²)', 'W/m²'): abs(q),
+            ('Inside surface temperature', '°C'): tin - q * 0.13, ('Wall thickness', 'mm'): sum(d for k, d in layers if k > 0 and d > 0)}
+
+
+def sunpath(v):
+    lat, day, hour = f(v, 'lat'), f(v, 'day'), f(v, 'hour')
+    if not fin(lat, day, hour) or abs(lat) > 90 or day < 1 or day > 366 or hour < 0 or hour > 24: return None
+    dec = 23.45 * math.sin(math.radians(360 * (284 + day) / 365))
+    ph, de, H = math.radians(lat), math.radians(dec), math.radians(15 * (hour - 12))
+    alt = math.degrees(math.asin(math.sin(ph) * math.sin(de) + math.cos(ph) * math.cos(de) * math.cos(H)))
+    az = math.degrees(math.atan2(-math.cos(de) * math.sin(H), math.sin(de) * math.cos(ph) - math.cos(de) * math.cos(H) * math.sin(ph))) % 360
+    x = -math.tan(ph) * math.tan(de)
+    ws = 180 if x <= -1 else 0 if x >= 1 else math.degrees(math.acos(x))
+    dl = 2 * ws / 15
+    up = alt > 0
+    mid = 0 < dl < 24
+    return {('Sun altitude', '°'): alt, ('Azimuth (from north, clockwise)', '°' if up else ''): az if up else '—', ('Solar declination', '°'): dec,
+            ('Noon altitude', '°'): min(90, 90 - abs(lat - dec)), ('Sunrise (solar time)', ''): _hhmm(12 - dl / 2) if mid else '—',
+            ('Sunset (solar time)', ''): _hhmm(12 + dl / 2) if mid else '—', ('Day length', 'h'): dl}
+
+
+def npv(v):
+    C0, A, g, i = f(v, 'C0'), f(v, 'A'), f(v, 'g') / 100, f(v, 'i') / 100
+    yrs = f(v, 'years')
+    n = math.floor(yrs + 0.5) if math.isfinite(yrs) else float('nan')
+    if not ok(C0, n) or not fin(A, g, i) or n > 60 or i <= -0.99 or g <= -0.99: return None
+    n = int(n)
+    cf = [A * (1 + g) ** k for k in range(n)]
+    pv = lambda r: -C0 + sum(c / (1 + r) ** (k + 1) for k, c in enumerate(cf))
+    irr = '—'
+    if pv(-0.99) > 0 and pv(10) < 0:
+        # secant iterations, falling back to bisection
+        lo, hi = -0.99, 10.0
+        r = i if -0.99 < i < 10 else 0.1
+        for _ in range(500):
+            val = pv(r)
+            if val > 0: lo = r
+            else: hi = r
+            h = 1e-7
+            d = (pv(r + h) - val) / h
+            nr = r - val / d if d != 0 else (lo + hi) / 2
+            if not (lo < nr < hi): nr = (lo + hi) / 2
+            if abs(nr - r) < 1e-14: r = nr; break
+            r = nr
+        irr = r * 100
+
+    def pb(disc):
+        cum = -C0
+        for k, c in enumerate(cf):
+            c = c / (1 + i) ** (k + 1) if disc else c
+            if cum + c >= 0: return k + (-cum / c if c > 0 else 0)
+            cum += c
+        return None
+    p1, p2 = pb(False), pb(True)
+    return {('Net present value (NPV)', ''): pv(i), ('Internal rate of return (IRR)', '%' if irr != '—' else ''): irr,
+            ('Simple payback', 'years' if p1 is not None else ''): p1 if p1 is not None else 'Not within life',
+            ('Discounted payback', 'years' if p2 is not None else ''): p2 if p2 is not None else 'Not within life',
+            ('Total cash in (undiscounted)', ''): sum(cf)}
+
+
+def evm(v):
+    BAC, pp, cp, AC = f(v, 'BAC'), f(v, 'pp'), f(v, 'cp'), f(v, 'AC')
+    if not ok(BAC, pp, cp, AC) or pp > 100 or cp > 100 or AC >= BAC * 10: return None
+    PV, EV = BAC * pp / 100, BAC * cp / 100
+    EAC = AC + (BAC - EV) / (EV / AC)  # equivalent to BAC/CPI
+    return {('Planned value (PV)', ''): PV, ('Earned value (EV)', ''): EV, ('Cost variance CV = EV − AC', ''): EV - AC, ('Schedule variance SV = EV − PV', ''): EV - PV,
+            ('CPI = EV / AC', ''): EV / AC, ('SPI = EV / PV', ''): EV / PV, ('Estimate at completion EAC = BAC / CPI', ''): EAC,
+            ('Estimate to complete ETC', ''): EAC - AC, ('Variance at completion VAC', ''): BAC - EAC, ('TCPI (to finish on budget)', ''): (BAC - EV) / (BAC - AC)}
+
+
 REF = {k: g for k, g in globals().items() if callable(g) and not k.startswith('_')}
 REF['dms'] = dmsconv
 

@@ -4,6 +4,7 @@ import * as Clipboard from 'expo-clipboard';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, Share, StyleSheet, View } from 'react-native';
 import { BackHeader } from '../../components/BackHeader';
+import { Chart } from '../../components/Chart';
 import { NumberField } from '../../components/NumberField';
 import { Card, Chip, Row, Screen, Txt, haptic } from '../../components/ui';
 import { fonts, space, useColors, makeStyles } from '../../theme';
@@ -68,6 +69,15 @@ export default function ToolScreen() {
       return null;
     }
   }, [tool, vals]);
+
+  const charts = useMemo(() => {
+    if (!result || !tool?.charts) return [];
+    try {
+      return tool.charts(vals) ?? [];
+    } catch {
+      return [];
+    }
+  }, [tool, vals, result]);
 
   if (!tool) return <Screen><BackHeader /></Screen>;
 
@@ -167,6 +177,10 @@ export default function ToolScreen() {
           </Row>
         ) : null}
       </Card>
+
+      {charts.map((c, i) => (
+        <Chart key={`${tool.id}-${i}`} def={c} />
+      ))}
 
       <Row style={{ marginTop: space.lg, marginBottom: space.md, justifyContent: 'space-between' }}>
         <Txt v="label">{t('inputs')}</Txt>

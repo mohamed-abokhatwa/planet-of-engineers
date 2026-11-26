@@ -1,7 +1,7 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
-import type { Api, Profile } from './api';
+import type { Api, ClaimResult, Profile } from './api';
+import { sessionStorage } from '../lib/sessionStorage';
 import { modErrorOf, utcDay } from './api';
 import { checkPostText } from '../lib/moderation';
 import type {
@@ -9,9 +9,10 @@ import type {
   Notice, Opportunity, OpportunityInput, OpportunityKind, PlanetStats, PostResult, Question, QuestionFilter, ReportKind, ReportReason, Role,
   SalaryInput, SalaryStats, SanctionKind, StaffInfo, StaffMember, StaffRole, TodayChallenge, UniRank, University, UniversityInfo, YearsBand,
 } from '../lib/types';
-import { challengeIndexFor } from './challenges';
+import { challengeIndexFor, challengeIndexIn } from './challenges';
 
 const BUCKET = 'sos-images';
+const AVATARS = 'avatars';
 
 interface PostRow {
   id: string;
@@ -61,7 +62,7 @@ export class SupabaseApi implements Api {
 
   constructor(url: string, key: string) {
     this.sb = createClient(url, key, {
-      auth: { storage: AsyncStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+      auth: { storage: sessionStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
     });
   }
 
@@ -157,13 +158,21 @@ export class SupabaseApi implements Api {
   meStats = () => this.rpc<MeStats>('me_stats');
   planet = () => this.rpc<PlanetStats>('planet_stats');
 
+  /** Which question bank the database grades today: the 1.2 bank once it is installed, the original otherwise. */
+  private bank: 1 | 2 = 1;
+
   async todayChallenge(): Promise<TodayChallenge> {
     const day = utcDay();
-    const r = await this.rpc<{ choice: number; correct: boolean } | null>('my_challenge', { p_day: day });
-    return { day, index: challengeIndexFor(day), answered: r };
+    const [r, size] = await Promise.all([
+      this.rpc<{ choice: number; correct: boolean } | null>('my_challenge', { p_day: day }),
+      this.rpcOr<number>('challenge_bank2', undefined, () => 0),
+    ]);
+    this.bank = size > 0 ? 2 : 1;
+    return size > 0 ? { day, index: challengeIndexIn(day, size), bank: 2, answered: r } : { day, index: challengeIndexFor(day), bank: 1, answered: r };
   }
 
-  answerChallenge = (choice: number) => this.rpc<{ correct: boolean }>('answer_challenge', { p_choice: choice });
+  answerChallenge = (choice: number) =>
+    this.rpc<{ correct: boolean }>(this.bank === 2 ? 'answer_challenge2' : 'answer_challenge', { p_choice: choice });
 
   async leaderboard(discipline: Discipline | null) {
     const rows = await this.rpc<{ handle: string; discipline: Discipline; country: string; points: number; is_me: boolean }[]>('leaderboard', { p_discipline: discipline });
@@ -347,11 +356,90 @@ export class SupabaseApi implements Api {
     }
   }
 
+  async restoreProfile(): Promise<Profile | null> {
+    const { data } = await this.sb.auth.getSession();
+    if (!data.session) return null; // never create an account just to look
+    const { data: rows, error } = await this.sb
+      .from('profiles')
+      .select('handle, discipline, country, years, role, locale, university_id, study_year, mentor, mentor_note, avatar_path')
+      .eq('id', data.session.user.id)
+      .limit(1);
+    const r = rows?.[0] as Record<string, unknown> | undefined;
+    if (error || !r) return null;
+    let universityName: string | null = null;
+    if (r.university_id) universityName = (await this.universityInfo(Number(r.university_id)).catch(() => null))?.name ?? null;
+    return {
+      handle: String(r.handle),
+      discipline: r.discipline as Discipline,
+      country: String(r.country),
+      years: Number(r.years),
+      role: r.role as Role,
+      locale: r.locale === 'ar' ? 'ar' : 'en',
+      universityId: (r.university_id as number | null) ?? null,
+      universityName,
+      studyYear: (r.study_year as number | null) ?? null,
+      mentor: !!r.mentor,
+      mentorNote: (r.mentor_note as string | null) ?? null,
+      avatarUrl: r.avatar_path ? this.avatarUrl(String(r.avatar_path)) : null,
+    };
+  }
+
+  private avatarUrl(path: string) {
+    return this.sb.storage.from(AVATARS).getPublicUrl(path).data.publicUrl;
+  }
+
+  async setAvatar(localUri: string | null): Promise<string | null> {
+    const id = await this.uid();
+    const { data: old } = await this.sb.storage.from(AVATARS).list(id, { limit: 100 });
+    let path: string | null = null;
+    if (localUri) {
+      // a small square JPEG: avatars are shown at up to ~120 pt
+      const ref = await ImageManipulator.manipulate(localUri).resize({ width: 512 }).renderAsync();
+      const img = await ref.saveAsync({ compress: 0.72, format: SaveFormat.JPEG });
+      const blob = await (await fetch(img.uri)).arrayBuffer();
+      path = `${id}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}.jpg`;
+      const { error } = await this.sb.storage.from(AVATARS).upload(path, blob, { contentType: 'image/jpeg', upsert: false });
+      if (error) throw new Error(error.message);
+    }
+    await this.rpc('set_my_avatar', { p_path: path });
+    const stale = (old ?? []).map((f) => `${id}/${f.name}`).filter((p) => p !== path);
+    if (stale.length) await this.sb.storage.from(AVATARS).remove(stale);
+    return path ? this.avatarUrl(path) : null;
+  }
+
+  async avatarsFor(handles: string[]): Promise<Record<string, string>> {
+    if (!handles.length) return {};
+    const rows = await this.rpcOr<{ handle: string; path: string }[]>('avatars_for', { p_handles: handles.slice(0, 200) }, () => []);
+    return Object.fromEntries(rows.map((r) => [r.handle.toLowerCase(), this.avatarUrl(r.path)]));
+  }
+
+  reportPhoto = (handle: string) => this.rpc<void>('report_photo', { p_handle: handle });
+
+  async modRemovePhoto(handle: string) {
+    await this.mod('mod_remove_photo', { p_handle: handle });
+  }
+
+  hasRecoveryKey = () => this.rpcOr<boolean>('has_recovery_key', undefined, () => false);
+  createRecoveryKey = () => this.rpc<string>('create_recovery_key');
+
+  async claimAccount(handle: string, key: string): Promise<ClaimResult> {
+    try {
+      const r = await this.rpc<{ ok: boolean; reason?: 'invalid' | 'locked' }>('claim_account', { p_handle: handle.trim(), p_key: key });
+      if (!r.ok) return { ok: false, reason: r.reason ?? 'invalid' };
+      const profile = await this.restoreProfile();
+      return profile ? { ok: true, profile } : { ok: false, reason: 'network' };
+    } catch {
+      return { ok: false, reason: 'network' };
+    }
+  }
+
   async deleteAccount() {
     const id = await this.uid();
     // Remove uploaded photos first (storage files are deleted through the storage API).
     const { data: files } = await this.sb.storage.from(BUCKET).list(id, { limit: 1000 });
     if (files?.length) await this.sb.storage.from(BUCKET).remove(files.map((f) => `${id}/${f.name}`));
+    const { data: photos } = await this.sb.storage.from(AVATARS).list(id, { limit: 100 });
+    if (photos?.length) await this.sb.storage.from(AVATARS).remove(photos.map((f) => `${id}/${f.name}`));
     await this.rpc('delete_my_account');
     // The user no longer exists on the server, so only clear the session on this device.
     await this.sb.auth.signOut({ scope: 'local' });
