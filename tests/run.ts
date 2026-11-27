@@ -27,6 +27,7 @@ import * as TB from '../src/tools/tables';
 import * as GR from '../src/tools/calc-graph';
 import { chartScale, niceTicks, valueAt } from '../src/tools/chartScale';
 import type { ChartDef } from '../src/tools/chart';
+import { COUNTRIES, findCountry, flag, fold, searchCountries } from '../src/lib/countries';
 
 let passed = 0;
 let failed = 0;
@@ -560,6 +561,21 @@ for (const sup of ['simple', 'cantilever', 'fixed'] as const)
     near(`beam ${sup}/${ld}: max δ`, Math.max(...xs.map((x) => d.y(x))), b.deflection, 1e-6);
     near(`beam ${sup}/${ld}: δ(0) = 0`, d.y(0) + 1, 1, 1e-12);
   }
+
+// ── Countries ──
+expect('240+ countries', COUNTRIES.length >= 240);
+expect('country codes unique', new Set(COUNTRIES.map((c) => c.code)).size === COUNTRIES.length);
+expect('countries bilingual with currency', COUNTRIES.every((c) => c.en && c.ar && /^[A-Z]{3}$/.test(c.currency) && /^[A-Z]{2}$/.test(c.code)));
+expect('Other is last', COUNTRIES[COUNTRIES.length - 1].code === 'XX');
+expect('Singapore in SGD', findCountry('SG').currency === 'SGD' && flag('SG') === '🇸🇬');
+expect('Saudi first', COUNTRIES[0].code === 'SA');
+expect('search Singapore (en)', searchCountries('singa').some((c) => c.code === 'SG'));
+expect('search Singapore (ar, folded ة/ه)', searchCountries('سنغافوره').some((c) => c.code === 'SG'));
+expect('search with hamza folded', searchCountries('الاردن').some((c) => c.code === 'JO'));
+expect('search alias USA', searchCountries('usa').some((c) => c.code === 'US'));
+expect('search alias KSA', searchCountries('KSA').some((c) => c.code === 'SA'));
+expect('fold removes diacritics', fold('Türkiye') === 'turkiye');
+expect('unknown code falls back to Other', findCountry('QQ').code === 'XX' && flag('XX') === '🌍');
 
 console.log(`${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

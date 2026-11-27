@@ -5,7 +5,7 @@ import { Sheet } from './Sheet';
 import { Row, Txt, haptic } from './ui';
 import { fonts, radius, space, useColors, makeStyles } from '../theme';
 import { useApp } from '../lib/store';
-import { COUNTRIES, countryName, flag } from '../lib/countries';
+import { FEATURED_COUNT, countryName, flag, searchCountries } from '../lib/countries';
 
 /** A tappable field that shows the current value and opens a picker. */
 export function SelectField({ label, value, onPress }: { label: string; value: string; onPress: () => void }) {
@@ -34,15 +34,20 @@ export function CountrySheet({ visible, onClose, onPick, selected }: { visible: 
   const { t, locale, rtl } = useApp();
   const [q, setQ] = useState('');
   const list = useMemo(() => {
-    const s = q.trim().toLowerCase();
-    return s ? COUNTRIES.filter((c) => c.en.toLowerCase().includes(s) || c.ar.includes(s) || c.code.toLowerCase() === s) : COUNTRIES;
-  }, [q]);
+    const found = searchCountries(q);
+    if (q.trim()) return found;
+    // Arab countries first, then the rest A–Z in the user's language, "Other" last.
+    const head = found.slice(0, FEATURED_COUNT);
+    const other = found[found.length - 1];
+    const rest = found.slice(FEATURED_COUNT, -1).sort((a, b) => countryName(a.code, locale).localeCompare(countryName(b.code, locale), locale));
+    return [...head, ...rest, other];
+  }, [q, locale]);
   return (
     <Sheet visible={visible} onClose={onClose} title={t('country')}>
       <TextInput
         value={q}
         onChangeText={setQ}
-        placeholder="🔍"
+        placeholder={locale === 'ar' ? '🔍 ابحث عن دولتك' : '🔍 Search your country'}
         placeholderTextColor={colors.textFaint}
         style={[styles.search, { textAlign: rtl ? 'right' : 'left', fontFamily: rtl ? fonts.arabic : fonts.sans }]}
         autoCorrect={false}

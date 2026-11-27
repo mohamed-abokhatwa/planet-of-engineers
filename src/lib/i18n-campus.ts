@@ -25,7 +25,8 @@ export const campusEn = {
   askedToMe: 'Asked to you',
   askedToMeSub: '{n} questions waiting for your answer',
 
-  searchUniversity: 'Search by name or email domain',
+  searchUniversity: 'Name, short name (e.g. KFUPM) or email domain',
+  otherCountriesResults: 'Found in other countries',
   universityMissing: 'Can’t find it? Ask us to add it',
   requestUniversity: 'Request a university',
   universityName: 'University name',
@@ -38,7 +39,7 @@ export const campusEn = {
   joinUniversity: 'Join',
   youAreMember: 'You are a member',
   noUniversities: 'No universities found. Try another spelling, or request it below.',
-  universityListNote: 'University list: Hipo University Domains and Names (MIT licence), with additions from members.',
+  universityListNote: 'University list: ROR registry (CC0) and Hipo University Domains and Names (MIT licence), with additions from members.',
 
   communityStarting: 'This community is just starting. Invite your classmates: until {n} people join, you also see questions from students in {country}.',
   askCommunity: 'Ask your university',
@@ -203,7 +204,8 @@ export const campusAr: Record<keyof typeof campusEn, string> = {
   askedToMe: 'أسئلة موجهة لك',
   askedToMeSub: '{n} سؤال ينتظر إجابتك',
 
-  searchUniversity: 'ابحث بالاسم أو نطاق البريد الجامعي',
+  searchUniversity: 'الاسم بالعربية أو الإنجليزية، أو الاختصار، أو نطاق البريد',
+  otherCountriesResults: 'نتائج في دول أخرى',
   universityMissing: 'لم تجدها؟ اطلب إضافتها',
   requestUniversity: 'طلب إضافة جامعة',
   universityName: 'اسم الجامعة',
@@ -216,7 +218,7 @@ export const campusAr: Record<keyof typeof campusEn, string> = {
   joinUniversity: 'انضمام',
   youAreMember: 'أنت عضو',
   noUniversities: 'لا توجد نتائج. جرّب كتابة أخرى، أو اطلب إضافتها بالأسفل.',
-  universityListNote: 'قائمة الجامعات: Hipo University Domains and Names (رخصة MIT) مع إضافات الأعضاء.',
+  universityListNote: 'قائمة الجامعات: سجل ROR (CC0) و Hipo University Domains and Names (رخصة MIT) مع إضافات الأعضاء.',
 
   communityStarting: 'هذا المجتمع في بدايته. ادعُ زملاءك: حتى ينضم {n} أشخاص سترى أيضًا أسئلة الطلاب في {country}.',
   askCommunity: 'اسأل جامعتك',

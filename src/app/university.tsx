@@ -33,6 +33,9 @@ export default function UniversityScreen() {
     return () => clearTimeout(id);
   }, [query]);
   const list = useLoad((a) => a.searchUniversities(country, debounced), `${country}|${debounced}`);
+  // Nothing in the chosen country? Look in every country (the user may have picked the wrong one, or studies abroad).
+  const wide = debounced.trim().length >= 3 && !!list.data && list.data.length === 0;
+  const elsewhere = useLoad((a) => (wide ? a.searchUniversities('*', debounced) : Promise.resolve([] as University[])), `*|${wide ? debounced : ''}`);
 
   const choose = async (u: University) => {
     haptic.success();
@@ -54,6 +57,35 @@ export default function UniversityScreen() {
     touch();
     setRequesting(false);
     setMsg({ key: 'requestSent' });
+  };
+
+  const item = (u: University, showCountry = false) => {
+    const mine = u.id === p.universityId;
+    const ar = locale === 'ar' && u.name_ar ? u.name_ar : null;
+    return (
+      <Pressable key={u.id} onPress={() => choose(u)} accessibilityRole="button" accessibilityLabel={ar ?? u.name} style={[styles.item, mine && styles.itemOn]}>
+        <Row gap={space.md}>
+          <Ionicons name={mine ? 'checkmark-circle' : 'school-outline'} size={20} color={mine ? colors.accent : colors.textMuted} />
+          <View style={{ flex: 1 }}>
+            <Txt auto style={{ fontSize: 15 }}>
+              {ar ?? u.name}
+            </Txt>
+            {ar ? (
+              <Txt v="small" auto style={{ fontSize: 12 }}>
+                {u.name}
+              </Txt>
+            ) : null}
+            <Row gap={8} style={{ marginTop: 2 }}>
+              <Txt v="small" style={{ fontSize: 12 }}>
+                {showCountry ? `${flag(u.country)} ${countryName(u.country, locale)} · ` : ''}
+                {t('membersN', { n: u.members })}
+              </Txt>
+              {u.status === 'pending' ? <Badge label={t('pendingApproval')} color={colors.warn} /> : null}
+            </Row>
+          </View>
+        </Row>
+      </Pressable>
+    );
   };
 
   return (
@@ -104,28 +136,16 @@ export default function UniversityScreen() {
 
       <View style={{ marginTop: space.md }}>
         {list.loading && !list.data ? <Loader /> : null}
-        {list.data && !list.data.length ? <EmptyCard text={t('noUniversities')} /> : null}
-        {(list.data ?? []).map((u) => {
-          const mine = u.id === p.universityId;
-          return (
-            <Pressable key={u.id} onPress={() => choose(u)} accessibilityRole="button" accessibilityLabel={u.name} style={[styles.item, mine && styles.itemOn]}>
-              <Row gap={space.md}>
-                <Ionicons name={mine ? 'checkmark-circle' : 'school-outline'} size={20} color={mine ? colors.accent : colors.textMuted} />
-                <View style={{ flex: 1 }}>
-                  <Txt auto style={{ fontSize: 15 }}>
-                    {u.name}
-                  </Txt>
-                  <Row gap={8} style={{ marginTop: 2 }}>
-                    <Txt v="small" style={{ fontSize: 12 }}>
-                      {t('membersN', { n: u.members })}
-                    </Txt>
-                    {u.status === 'pending' ? <Badge label={t('pendingApproval')} color={colors.warn} /> : null}
-                  </Row>
-                </View>
-              </Row>
-            </Pressable>
-          );
-        })}
+        {list.data && !list.data.length && !(elsewhere.data ?? []).length ? <EmptyCard text={t('noUniversities')} /> : null}
+        {(list.data ?? []).map((u) => item(u))}
+        {wide && (elsewhere.data ?? []).length ? (
+          <>
+            <Txt v="label" style={{ marginTop: space.md, marginBottom: 6 }}>
+              {t('otherCountriesResults')}
+            </Txt>
+            {(elsewhere.data ?? []).map((u) => item(u, true))}
+          </>
+        ) : null}
       </View>
 
       {requesting ? (
