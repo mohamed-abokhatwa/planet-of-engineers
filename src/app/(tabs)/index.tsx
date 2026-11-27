@@ -16,6 +16,7 @@ import { JOKES, jokeOrder } from '../../data/challenges';
 import { findTool } from '../../tools/defs';
 import { MenuCard } from '../../components/Campus';
 import { NoticeBanner } from '../../components/NoticeBanner';
+import { KeyReminder } from '../../components/Account';
 
 const QUICK = [
   { id: 'calculator', href: '/calculator' as const, icon: 'calculator-outline' as const, title: { en: 'Calculator', ar: 'الحاسبة' } },
@@ -111,6 +112,8 @@ export default function PlanetScreen() {
             <MenuCard icon="school-outline" title={t('campus')} sub={p.universityName ?? t('campusCardBody')} onPress={() => router.navigate('/(tabs)/campus')} />
           </View>
         ) : null}
+
+        <KeyReminder reputation={me.data?.reputation ?? 0} />
 
         {/* Daily challenge */}
         <View style={{ marginTop: space.md }}>

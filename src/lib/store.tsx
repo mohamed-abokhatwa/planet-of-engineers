@@ -20,6 +20,8 @@ export interface Prefs {
   reminders: boolean;
   /** Look and feel: emerald (default), dark blueprint, light, or follow the phone. */
   theme: ThemeMode;
+  /** Set once the one-time move from the old dark theme to emerald has run (1.2.1). */
+  themeMigrated?: boolean;
 }
 
 function createApi(): Api | null {
@@ -48,6 +50,7 @@ const defaults = (): Prefs => ({
   profile: { handle: '', discipline: 'civil', country: getLocales()[0]?.regionCode ?? 'XX', years: 3, role: 'engineer', locale: deviceLocale() },
   reminders: true,
   theme: 'emerald',
+  themeMigrated: true,
 });
 
 interface Ctx {
@@ -87,6 +90,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
           const saved = { ...defaults(), ...JSON.parse(raw) } as Prefs;
           if (!isLocale(saved.profile.locale)) saved.profile.locale = 'en';
           if (!['dark', 'light', 'emerald', 'system'].includes(saved.theme)) saved.theme = 'emerald';
+          // 1.0/1.1 defaulted to the dark blueprint theme: move everyone on it to emerald once (they can switch back).
+          if (!saved.themeMigrated) {
+            if (saved.theme === 'dark') saved.theme = 'emerald';
+            saved.themeMigrated = true;
+            AsyncStorage.setItem(PREFS_KEY, JSON.stringify(saved)).catch(() => {});
+          }
           setPrefsState(saved);
           if (saved.profile.avatarUrl !== undefined) primeAvatar(saved.profile.handle, saved.profile.avatarUrl ?? null);
         } else {

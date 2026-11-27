@@ -1,5 +1,7 @@
 // Profile photo, recovery key and "restore my account" — shared by the Me tab and onboarding.
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useState } from 'react';
@@ -265,3 +267,78 @@ const useStyles = makeStyles((colors) => ({
   input: { borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, paddingHorizontal: space.md, backgroundColor: colors.field, minHeight: 48, justifyContent: 'center' },
   text: { flex: 1, color: colors.text, fontFamily: fonts.sans, fontSize: 16, paddingVertical: 12 },
 }));
+
+const SEEN_KEY = 'poe.firstSeen.v1';
+const LATER_KEY = 'poe.keyReminderLater.v1';
+const DAY = 86400000;
+
+/**
+ * Planet screen: a gentle reminder to save a recovery key. Shown two days after first use, or as soon as the
+ * user has some reputation to lose, until they create a key. "Later" hides it for a week.
+ */
+export function KeyReminder({ reputation }: { reputation: number }) {
+  const colors = useColors();
+  const { tr, api } = useApp();
+  const [show, setShow] = useState(false);
+
+  useEffect(() => {
+    if (api.mode !== 'live') return;
+    let alive = true;
+    (async () => {
+      const now = Date.now();
+      let seen = Number(await AsyncStorage.getItem(SEEN_KEY).catch(() => null));
+      if (!seen) {
+        seen = now;
+        AsyncStorage.setItem(SEEN_KEY, String(now)).catch(() => {});
+      }
+      const later = Number(await AsyncStorage.getItem(LATER_KEY).catch(() => null)) || 0;
+      if (now - later < 7 * DAY) return;
+      if (now - seen < 2 * DAY && reputation < 10) return;
+      const has = await api.hasRecoveryKey().catch(() => true);
+      if (alive && !has) setShow(true);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [api, reputation]);
+
+  if (!show) return null;
+  return (
+    <View style={{ marginTop: space.md, padding: space.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.accentLine, backgroundColor: colors.accentTint }}>
+      <Row gap={10} style={{ alignItems: 'flex-start' }}>
+        <Ionicons name="key-outline" size={20} color={colors.accent} />
+        <View style={{ flex: 1 }}>
+          <Txt style={{ fontFamily: fonts.sansSemi }}>{tr({ en: 'Never lose your account', ar: 'لا تفقد حسابك أبدًا' })}</Txt>
+          <Txt v="small" style={{ marginTop: 4 }}>
+            {tr({
+              en: 'Your account has no email or password. Save a recovery key so you can bring your posts and reputation to a new phone.',
+              ar: 'حسابك بدون بريد أو كلمة مرور. احفظ مفتاح الاسترجاع لتنقل مشاركاتك وسمعتك إلى هاتف جديد.',
+            })}
+          </Txt>
+          <Row gap={16} style={{ marginTop: 10 }}>
+            <Pressable
+              onPress={() => {
+                haptic.select();
+                router.navigate('/(tabs)/me');
+              }}
+              hitSlop={8}
+              accessibilityRole="button"
+            >
+              <Txt style={{ color: colors.accent, fontFamily: fonts.sansSemi }}>{tr({ en: 'Save my key', ar: 'احفظ مفتاحي' })}</Txt>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                AsyncStorage.setItem(LATER_KEY, String(Date.now())).catch(() => {});
+                setShow(false);
+              }}
+              hitSlop={8}
+              accessibilityRole="button"
+            >
+              <Txt v="small">{tr({ en: 'Later', ar: 'لاحقًا' })}</Txt>
+            </Pressable>
+          </Row>
+        </View>
+      </Row>
+    </View>
+  );
+}
