@@ -492,6 +492,7 @@ do $$ begin
   assert exists (select 1 from search_universities('EG', 'جامعة القاهره')), 'Cairo University in Arabic (ة typed as ه)';
   assert exists (select 1 from search_universities('*', 'Universite de Montreal')), 'all countries search ignores accents';
   assert not exists (select 1 from search_universities('*', 'ab')), 'all-country search needs 3+ letters';
+  assert not exists (select 1 from search_universities('*', 'Technion') where country = 'IL') and not exists (select 1 from search_universities('IL', '')), 'IL universities hidden';
   assert exists (select 1 from search_universities('SA', 'ksu.edu.sa') where name = 'King Saud University'), 'domain search still works';
   perform ok('universities: Singapore listed, Arabic / acronym / domain / all-country search');
 end $$;
