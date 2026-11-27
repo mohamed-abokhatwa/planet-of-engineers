@@ -10,7 +10,7 @@ export interface Country {
 
 const c = (code: string, en: string, ar: string, currency: string, aka?: string): Country => ({ code, en, ar, currency, aka });
 
-/** 22 Arab countries first (the main audience), then 222 others A–Z, then "Other". */
+/** 22 Arab countries first (the main audience), then 221 others A–Z, then "Other". */
 export const COUNTRIES: Country[] = [
   c('SA', 'Saudi Arabia', 'السعودية', 'SAR', 'ksa saudi السعوديه'),
   c('EG', 'Egypt', 'مصر', 'EGP', 'egypt'),
@@ -131,7 +131,6 @@ export const COUNTRIES: Country[] = [
   c('IR', 'Iran', 'إيران', 'IRR'),
   c('IE', 'Ireland', 'أيرلندا', 'EUR'),
   c('IM', 'Isle of Man', 'جزيرة مان', 'GBP'),
-  c('IL', 'Israel', 'إسرائيل', 'ILS'),
   c('IT', 'Italy', 'إيطاليا', 'EUR'),
   c('JM', 'Jamaica', 'جامايكا', 'JMD'),
   c('JP', 'Japan', 'اليابان', 'JPY'),
