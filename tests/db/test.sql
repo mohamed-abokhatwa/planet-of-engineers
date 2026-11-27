@@ -43,10 +43,10 @@ insert into public._ids values ('ksu', (select id::text from universities where 
 
 -- ── universities ──
 do $$ begin
-  assert (select count(*) from universities) = 9733, 'seed count (and running it twice adds nothing)';
+  assert (select count(*) from universities) = 9733 + 18061, 'seed count: 0005 + 0008 (and running both twice adds nothing)';
   assert (select v from _ids where k = 'ksu') is not null, 'KSU in the list';
-  assert (select count(distinct country) from universities) = 198, 'countries';
-  perform ok('universities seeded once, 9733 in 198 countries');
+  assert (select count(distinct country) from universities) >= 215, 'countries';
+  perform ok('universities seeded once');
 end $$;
 
 -- ── profiles: university, mentor rules ──
@@ -479,6 +479,28 @@ do $$ begin
   assert (select count(*) from challenge_keys2) >= 365, 'new bank has a year of questions';
   assert (select count(*) from challenge_keys) = 32, '1.0/1.1 bank unchanged';
   perform ok('the new bank has at least a year of questions');
+end $$;
+
+-- ── 1.2.1: every country, Arabic and short-name university search ──
+select set_config('request.jwt.claim.sub', 'bbbbbbbb-0000-0000-0000-000000000003', false); set role authenticated;
+do $$ begin
+  assert (select count(*) from search_universities('SG', '')) >= 20, 'Singapore universities listed';
+  assert exists (select 1 from search_universities('SG', 'national university of singapore')), 'NUS by name';
+  assert exists (select 1 from search_universities('SG', 'NUS')), 'NUS by acronym';
+  assert exists (select 1 from search_universities('SA', 'ام القري')), 'Arabic search with folded hamza and alef maqsura';
+  assert exists (select 1 from search_universities('SA', 'UQU')), 'Umm al-Qura by acronym';
+  assert exists (select 1 from search_universities('EG', 'جامعة القاهره')), 'Cairo University in Arabic (ة typed as ه)';
+  assert exists (select 1 from search_universities('*', 'Universite de Montreal')), 'all countries search ignores accents';
+  assert not exists (select 1 from search_universities('*', 'ab')), 'all-country search needs 3+ letters';
+  assert exists (select 1 from search_universities('SA', 'ksu.edu.sa') where name = 'King Saud University'), 'domain search still works';
+  perform ok('universities: Singapore listed, Arabic / acronym / domain / all-country search');
+end $$;
+reset role;
+do $$ begin
+  assert (select count(*) from universities) > 25000, 'about 28 thousand universities';
+  assert (select count(distinct country) from universities) >= 215, 'over 215 countries';
+  assert (select count(*) from universities where search_key is null) = 0, 'every row searchable';
+  perform ok('university list: ' || (select count(*) from universities) || ' in ' || (select count(distinct country) from universities) || ' countries');
 end $$;
 
 select 'TOTAL PASSED: ' || n from public._t;

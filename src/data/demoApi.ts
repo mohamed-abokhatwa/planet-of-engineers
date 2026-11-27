@@ -10,7 +10,7 @@ import {
   type StaffMember, type University,
 } from '../lib/types';
 import { DEMO_MENTORS, DEMO_OPPORTUNITIES, DEMO_UNIVERSITIES } from './campusSeed';
-import { findCountry } from '../lib/countries';
+import { findCountry, fold } from '../lib/countries';
 
 // Fully working offline backend so the app is usable before the database is set up.
 
@@ -285,9 +285,10 @@ export class DemoApi implements Api {
   // ── campus (demo) ──
   async searchUniversities(country: string, query: string) {
     await this.load();
-    const q = query.trim().toLowerCase();
+    const q = fold(query);
+    if (country === '*' && q.length < 3) return [];
     return this.s.universities
-      .filter((u) => u.country === country.toUpperCase() && u.status !== 'rejected' && (!q || u.name.toLowerCase().includes(q)))
+      .filter((u) => (country === '*' || u.country === country.toUpperCase()) && u.status !== 'rejected' && (!q || fold(u.name).includes(q)))
       .sort((a, b) => b.members - a.members || a.name.localeCompare(b.name));
   }
 

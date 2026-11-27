@@ -83,6 +83,8 @@ export interface University {
   country: string;
   members: number;
   status: 'approved' | 'pending' | 'rejected';
+  /** Arabic name, when known (1.2.1+). */
+  name_ar?: string | null;
 }
 export interface UniversityInfo extends University {
   students: number;

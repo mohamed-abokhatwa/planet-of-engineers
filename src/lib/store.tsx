@@ -87,11 +87,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       try {
         const raw = await AsyncStorage.getItem(PREFS_KEY);
         if (raw) {
-          const saved = { ...defaults(), ...JSON.parse(raw) } as Prefs;
+          const stored = JSON.parse(raw) as Partial<Prefs>;
+          const saved = { ...defaults(), ...stored } as Prefs;
           if (!isLocale(saved.profile.locale)) saved.profile.locale = 'en';
           if (!['dark', 'light', 'emerald', 'system'].includes(saved.theme)) saved.theme = 'emerald';
           // 1.0/1.1 defaulted to the dark blueprint theme: move everyone on it to emerald once (they can switch back).
-          if (!saved.themeMigrated) {
+          if (!stored.themeMigrated) {
             if (saved.theme === 'dark') saved.theme = 'emerald';
             saved.themeMigrated = true;
             AsyncStorage.setItem(PREFS_KEY, JSON.stringify(saved)).catch(() => {});
