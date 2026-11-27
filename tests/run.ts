@@ -569,6 +569,7 @@ expect('countries bilingual with currency', COUNTRIES.every((c) => c.en && c.ar 
 expect('Other is last', COUNTRIES[COUNTRIES.length - 1].code === 'XX');
 expect('Singapore in SGD', findCountry('SG').currency === 'SGD' && flag('SG') === '🇸🇬');
 expect('Saudi first', COUNTRIES[0].code === 'SA');
+expect('Israel not listed', !COUNTRIES.some((c) => c.code === 'IL'));
 expect('search Singapore (en)', searchCountries('singa').some((c) => c.code === 'SG'));
 expect('search Singapore (ar, folded ة/ه)', searchCountries('سنغافوره').some((c) => c.code === 'SG'));
 expect('search with hamza folded', searchCountries('الاردن').some((c) => c.code === 'JO'));

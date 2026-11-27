@@ -22,7 +22,7 @@ NAMES = {'US': ('United States', 'الولايات المتحدة'), 'GB': ('Uni
 ALIASES = {'US': 'usa america امريكا', 'GB': 'uk england britain انجلترا بريطانيا', 'AE': 'united arab emirates emirates dubai abu dhabi دبي',
            'SA': 'ksa saudi السعوديه', 'NL': 'holland', 'KR': 'korea كوريا', 'TR': 'turkey turkiye', 'CZ': 'czech republic',
            'CI': 'ivory coast', 'MM': 'burma', 'EG': 'egypt', 'PS': 'palestinian', 'DE': 'deutschland', 'CN': 'prc'}
-SKIP = {'AC', 'AQ', 'BV', 'CP', 'CQ', 'DG', 'EA', 'EU', 'EZ', 'HM', 'IC', 'IO', 'QO', 'TA', 'TF', 'UM', 'UN', 'XA', 'XB', 'ZZ'}
+SKIP = {'IL', 'AC', 'AQ', 'BV', 'CP', 'CQ', 'DG', 'EA', 'EU', 'EZ', 'HM', 'IC', 'IO', 'QO', 'TA', 'TF', 'UM', 'UN', 'XA', 'XB', 'ZZ'}
 
 en, ar = Locale('en'), Locale('ar')
 today = datetime.date(2026, 11, 27)
