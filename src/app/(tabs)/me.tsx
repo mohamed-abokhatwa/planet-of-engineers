@@ -216,7 +216,7 @@ export default function MeScreen() {
         </Txt>
       </Pressable>
       <Txt v="mono" center style={{ fontSize: 10.5, color: colors.textFaint }}>
-        {t("appName")} · v1.2.1 · {api.mode}
+        {t("appName")} · v1.2.2 · {api.mode}
       </Txt>
 
       {/* In-app confirmation (works everywhere, including the web preview) */}
