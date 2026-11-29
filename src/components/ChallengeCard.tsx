@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Card, Row, Txt, haptic } from './ui';
 import { DisciplineTag } from './People';
@@ -19,6 +19,12 @@ export function ChallengeCard({ today, streak, onAnswered }: { today: TodayChall
   const [busy, setBusy] = useState(false);
   const done = picked !== null;
   const correct = done && picked === q.answer;
+  // Once answered the card folds into one line so the rest of the Planet screen moves up; tap to open it again.
+  const [open, setOpen] = useState(!today.answered);
+  const fold = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (fold.current) clearTimeout(fold.current);
+  }, []);
 
   const choose = async (i: number) => {
     if (done || busy) return;
@@ -29,7 +35,48 @@ export function ChallengeCard({ today, streak, onAnswered }: { today: TodayChall
     await api.answerChallenge(i).catch(() => {});
     setBusy(false);
     onAnswered();
+    // leave time to read the explanation, then fold
+    fold.current = setTimeout(() => setOpen(false), 9000);
   };
+
+  if (done && !open) {
+    return (
+      <Pressable
+        onPress={() => {
+          haptic.select();
+          if (fold.current) clearTimeout(fold.current);
+          setOpen(true);
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={`${t('dailyChallenge')}: ${correct ? t('correct') : t('wrong')}`}
+      >
+        <Card accent style={{ paddingVertical: space.sm + 2 }}>
+          <Row gap={10}>
+            <Ionicons name={correct ? 'checkmark-circle' : 'close-circle'} size={22} color={correct ? colors.good : colors.bad} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Row gap={6}>
+                <Txt v="label" color={colors.accent} numberOfLines={1} style={{ flexShrink: 1 }}>
+                  {t('dailyChallenge')}
+                </Txt>
+                <Txt v="small" style={{ fontSize: 11.5, color: correct ? colors.good : colors.bad }}>
+                  · {correct ? t('correct') : t('wrong')}
+                </Txt>
+              </Row>
+              <Txt v="small" numberOfLines={1} style={{ fontSize: 12, marginTop: 1 }}>
+                {tr({ en: 'Answer: ', ar: 'الإجابة: ' })}
+                {tr(q.options[q.answer])} · {tr({ en: 'next question tomorrow', ar: 'السؤال التالي غدًا' })}
+              </Txt>
+            </View>
+            <Row gap={4}>
+              <Ionicons name="flame" size={15} color={streak > 0 ? colors.accent : colors.textFaint} />
+              <Txt style={{ fontFamily: fonts.monoSemi, fontSize: 13 }}>{streak}</Txt>
+            </Row>
+            <Ionicons name="chevron-down" size={16} color={colors.textMuted} />
+          </Row>
+        </Card>
+      </Pressable>
+    );
+  }
 
   return (
     <Card accent>
@@ -82,6 +129,14 @@ export function ChallengeCard({ today, streak, onAnswered }: { today: TodayChall
           <Txt v="small" style={{ marginTop: space.sm, fontSize: 11.5 }}>
             {t('challengeDone')}
           </Txt>
+          <Pressable onPress={() => setOpen(false)} hitSlop={8} accessibilityRole="button" style={{ marginTop: space.sm, alignSelf: rtl ? 'flex-end' : 'flex-start' }}>
+            <Row gap={4}>
+              <Ionicons name="chevron-up" size={14} color={colors.accent} />
+              <Txt v="small" style={{ color: colors.accent, fontSize: 12 }}>
+                {tr({ en: 'Minimise', ar: 'تصغير' })}
+              </Txt>
+            </Row>
+          </Pressable>
         </View>
       ) : null}
     </Card>

@@ -59,33 +59,25 @@ export default function PlanetScreen() {
           </View>
         )}
 
-        <Row style={{ justifyContent: 'space-between' }}>
-          <View style={{ flex: 1 }}>
-            <Txt v="small">{t('hello', { name: p.handle })}</Txt>
-            <Txt v="title" style={{ marginTop: 2 }}>
-              {t('appName')}
-            </Txt>
-          </View>
-          <Pressable onPress={() => router.navigate('/(tabs)/me')} accessibilityLabel={t('tabMe')}>
-            <Avatar handle={p.handle || 'PE'} discipline={p.discipline} size={44} uri={p.avatarUrl ?? null} />
-          </Pressable>
-        </Row>
-
-        {/* Your place on the planet */}
-        <Card style={{ marginTop: space.md, overflow: 'hidden' }}>
-          <Row gap={space.md}>
-            <PlanetMark size={86} />
-            <View style={{ flex: 1 }}>
+        {/* Compact header: greeting, your place on the planet and your level in one card */}
+        <Card style={{ paddingVertical: space.sm + 2, overflow: 'hidden' }}>
+          <Row gap={space.sm + 2}>
+            <PlanetMark size={46} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Txt v="small" numberOfLines={1} style={{ fontSize: 12 }}>
+                {t('hello', { name: p.handle })}
+              </Txt>
               {planet.data ? (
                 <>
-                  <Txt v="number" color={colors.accent}>
-                    {fmtNum(planet.data.total, 0)}
-                  </Txt>
-                  <Txt v="small" style={{ marginTop: -2 }}>{t('onPlanet')}</Txt>
-                  <Txt style={{ marginTop: space.sm, fontSize: 14 }}>
-                    {flag(p.country)} {t('youAreOne', { n: fmtNum(planet.data.myCountryCount, 0), country: countryName(p.country, locale) })}
-                  </Txt>
-                  <Txt v="small" style={{ marginTop: 2 }}>
+                  <Row gap={6} style={{ alignItems: 'baseline' }}>
+                    <Txt style={{ fontFamily: fonts.monoSemi, fontSize: 18, lineHeight: 23, color: colors.accent }}>{fmtNum(planet.data.total, 0)}</Txt>
+                    <Txt v="small" numberOfLines={1} style={{ flexShrink: 1, fontSize: 11.5 }}>
+                      {t('onPlanet')}
+                    </Txt>
+                  </Row>
+                  <Txt v="small" numberOfLines={1} style={{ fontSize: 11.5 }}>
+                    {flag(p.country)} {fmtNum(planet.data.myCountryCount, 0)} · {countryName(p.country, locale)}
+                    {'  ·  '}
                     {fmtNum(planet.data.myDisciplineCount, 0)} {t('inDiscipline', { discipline: disc(p.discipline) })}
                   </Txt>
                 </>
@@ -93,15 +85,11 @@ export default function PlanetScreen() {
                 <Loader />
               )}
             </View>
+            <Pressable onPress={() => router.navigate('/(tabs)/me')} accessibilityLabel={t('tabMe')} style={{ alignItems: 'center', gap: 4 }}>
+              <Avatar handle={p.handle || 'PE'} discipline={p.discipline} size={38} uri={p.avatarUrl ?? null} />
+              {me.data ? <LevelBadge reputation={me.data.reputation} /> : null}
+            </Pressable>
           </Row>
-          {me.data ? (
-            <Row style={{ marginTop: space.md, justifyContent: 'space-between' }}>
-              <LevelBadge reputation={me.data.reputation} />
-              <Txt v="mono" style={{ fontSize: 12 }}>
-                {t('reputation')} · {me.data.reputation}
-              </Txt>
-            </Row>
-          ) : null}
         </Card>
 
         <NoticeBanner />
