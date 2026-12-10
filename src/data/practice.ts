@@ -7,7 +7,10 @@ type T = { en: string; ar: string };
 const o = (en: string, ar: string): T => ({ en, ar });
 const same = (s: string): T => ({ en: s, ar: s });
 
-export type TrackId = 'math' | 'statics' | 'strength' | 'fluids' | 'thermo' | 'circuits' | 'concrete' | 'soil' | 'economics' | 'ethics';
+export type TrackId =
+  | 'math' | 'statics' | 'strength' | 'fluids' | 'thermo' | 'circuits' | 'concrete' | 'soil' | 'economics' | 'ethics'
+  // 1.3: more of the fundamentals covered by licensing exams worldwide (FE-style)
+  | 'probability' | 'dynamics' | 'materials' | 'heat' | 'power' | 'management';
 
 export interface Track {
   id: TrackId;
@@ -41,6 +44,12 @@ export const TRACKS: Track[] = [
   { id: 'soil', title: o('Soil mechanics', 'ميكانيكا التربة'), level: Y23, icon: 'layers-outline', disciplines: ['civil', 'structural', 'petroleum', 'general'] },
   { id: 'economics', title: o('Engineering economics', 'اقتصاد هندسي'), level: PRO, icon: 'cash-outline', disciplines: 'all' },
   { id: 'ethics', title: o('Ethics and safety', 'أخلاقيات المهنة والسلامة'), level: PRO, icon: 'shield-checkmark-outline', disciplines: 'all' },
+  { id: 'probability', title: o('Probability and statistics', 'الاحتمالات والإحصاء'), level: Y12, icon: 'stats-chart-outline', disciplines: 'all' },
+  { id: 'dynamics', title: o('Dynamics', 'ديناميكا'), level: Y12, icon: 'speedometer-outline', disciplines: ['civil', 'structural', 'mechanical', 'industrial', 'petroleum', 'general'] },
+  { id: 'materials', title: o('Engineering materials', 'المواد الهندسية'), level: Y12, icon: 'diamond-outline', disciplines: ['civil', 'structural', 'mechanical', 'chemical', 'architecture', 'industrial', 'petroleum', 'general'] },
+  { id: 'heat', title: o('Heat transfer and HVAC', 'انتقال الحرارة والتكييف'), level: Y23, icon: 'flame-outline', disciplines: ['mechanical', 'chemical', 'architecture', 'petroleum', 'general'] },
+  { id: 'power', title: o('Electrical power and machines', 'القوى والآلات الكهربائية'), level: Y23, icon: 'flash-outline', disciplines: ['electrical', 'mechanical', 'industrial', 'petroleum', 'general'] },
+  { id: 'management', title: o('Project management', 'إدارة المشروعات'), level: PRO, icon: 'git-branch-outline', disciplines: 'all' },
 ];
 
 const Q = (id: string, track: TrackId, q: T, options: T[], answer: number, explain: T): PracticeQ => ({ id, track, q, options, answer, explain });
@@ -245,6 +254,114 @@ const RAW: PracticeQ[] = [
     o('Conflicts of interest must be disclosed so others can decide whether you should take part.', 'يجب الإفصاح عن تضارب المصالح حتى يقرر الآخرون هل تشارك في القرار أم لا.')),
   Q('k6', 'ethics', o('The purpose of lockout/tagout (LOTO) is to:', 'الغرض من إجراء القفل والتعليق (LOTO) هو:'), [o('Lock the site at night', 'قفل الموقع ليلًا'), o('Isolate energy sources so equipment cannot start during maintenance', 'عزل مصادر الطاقة حتى لا تعمل المعدة أثناء الصيانة'), o('Record working hours', 'تسجيل ساعات العمل'), o('Label spare parts', 'تمييز قطع الغيار')], 1,
     o('LOTO isolates and locks electrical, mechanical, hydraulic and stored energy, and the isolation is verified before work starts.', 'إجراء LOTO يعزل ويقفل مصادر الطاقة الكهربائية والميكانيكية والهيدروليكية والمخزنة، ويُتحقق من العزل قبل بدء العمل.')),
+
+  // ── Probability and statistics (1.3) ──
+  Q('p1', 'probability', o('The mean of 2, 4, 6 and 8 is:', 'المتوسط الحسابي للأعداد 2 و4 و6 و8 هو:'), [same('4'), same('5'), same('6'), same('20')], 1,
+    o('Mean = (2 + 4 + 6 + 8) / 4 = 20 / 4 = 5.', 'المتوسط = (2 + 4 + 6 + 8) / 4 = 20 / 4 = 5.')),
+  Q('p2', 'probability', o('The median of 3, 7, 1, 9 and 5 is:', 'الوسيط للأعداد 3 و7 و1 و9 و5 هو:'), [same('3'), same('7'), same('5'), same('9')], 2,
+    o('Sorted: 1, 3, 5, 7, 9. The middle value is 5.', 'بعد الترتيب: 1، 3، 5، 7، 9. القيمة الوسطى هي 5.')),
+  Q('p3', 'probability', o('Two fair coins are tossed. The probability of two heads is:', 'رُميت عملتان متزنتان. احتمال ظهور صورتين:'), [same('1/2'), same('1/3'), same('1/4'), same('3/4')], 2,
+    o('Independent events multiply: ½ × ½ = ¼.', 'الأحداث المستقلة تُضرب احتمالاتها: ½ × ½ = ¼.')),
+  Q('p4', 'probability', o('In a normal distribution, about what share of values lies within one standard deviation of the mean?', 'في التوزيع الطبيعي، ما النسبة التقريبية للقيم الواقعة في حدود انحراف معياري واحد من المتوسط؟'), [same('50%'), same('68%'), same('95%'), same('99.7%')], 1,
+    o('The 68–95–99.7 rule: ±1σ ≈ 68%, ±2σ ≈ 95%, ±3σ ≈ 99.7%.', 'قاعدة 68–95–99.7: ±1σ ≈ 68٪، ±2σ ≈ 95٪، ±3σ ≈ 99.7٪.')),
+  Q('p5', 'probability', o('A fair die is rolled once. The probability of a number greater than 4 is:', 'رُمي حجر نرد متزن مرة واحدة. احتمال ظهور عدد أكبر من 4:'), [same('1/6'), same('1/3'), same('1/2'), same('2/3')], 1,
+    o('Only 5 and 6 qualify: 2 of 6 outcomes = 1/3.', 'العددان 5 و6 فقط: 2 من 6 نتائج = 1/3.')),
+  Q('p6', 'probability', o('The population standard deviation of 2, 4, 4, 4, 5, 5, 7, 9 is:', 'الانحراف المعياري للمجتمع للقيم 2، 4، 4، 4، 5، 5، 7، 9 هو:'), [same('1'), same('2'), same('4'), same('5')], 1,
+    o('Mean = 5. Squared deviations sum to 32; 32 / 8 = 4 (variance), and √4 = 2.', 'المتوسط = 5. مجموع مربعات الانحرافات 32، و32 / 8 = 4 (التباين)، والجذر = 2.')),
+  Q('p7', 'probability', o('Two independent parts, each with reliability 0.9, work in series (both must work). The system reliability is:', 'جزءان مستقلان موثوقية كل منهما 0.9 يعملان على التوالي (يجب أن يعمل الاثنان). موثوقية النظام:'), [same('0.81'), same('0.90'), same('0.95'), same('0.99')], 0,
+    o('Series: R = 0.9 × 0.9 = 0.81. A series system is weaker than each part.', 'على التوالي: R = 0.9 × 0.9 = 0.81. النظام المتوالي أضعف من كل جزء.')),
+  Q('p8', 'probability', o('The same two parts work in parallel (one is enough). The system reliability is:', 'نفس الجزأين يعملان على التوازي (يكفي أحدهما). موثوقية النظام:'), [same('0.81'), same('0.90'), same('0.95'), same('0.99')], 3,
+    o('Parallel: R = 1 − (1 − 0.9)² = 1 − 0.01 = 0.99. Redundancy raises reliability.', 'على التوازي: R = 1 − (1 − 0.9)² = 1 − 0.01 = 0.99. التكرار يرفع الموثوقية.')),
+
+  // ── Dynamics (1.3) ──
+  Q('d1', 'dynamics', o('A car accelerates uniformly from rest to 20 m/s in 10 s. The distance covered is:', 'سيارة تتسارع بانتظام من السكون إلى 20 م/ث في 10 ث. المسافة المقطوعة:'), [o('50 m', '50 م'), o('100 m', '100 م'), o('200 m', '200 م'), o('400 m', '400 م')], 1,
+    o('a = 20/10 = 2 m/s²; s = ½·a·t² = ½ × 2 × 10² = 100 m (or average speed 10 m/s × 10 s).', 'a = 20/10 = 2 م/ث²، s = ½·a·t² = ½ × 2 × 10² = 100 م (أو متوسط السرعة 10 م/ث × 10 ث).')),
+  Q('d2', 'dynamics', o('An object is dropped from rest. Ignoring air resistance, its speed after 3 s is about:', 'سقط جسم من السكون. بإهمال مقاومة الهواء، سرعته بعد 3 ث تقريبًا:'), [o('9.8 m/s', '9.8 م/ث'), o('29.4 m/s', '29.4 م/ث'), o('44.1 m/s', '44.1 م/ث'), o('88.3 m/s', '88.3 م/ث')], 1,
+    o('v = g·t = 9.81 × 3 ≈ 29.4 m/s. 44.1 m is the distance fallen, not the speed.', 'v = g·t = 9.81 × 3 ≈ 29.4 م/ث. أما 44.1 فهي المسافة بالمتر وليست السرعة.')),
+  Q('d3', 'dynamics', o('The kinetic energy of a 1000 kg car at 20 m/s is:', 'الطاقة الحركية لسيارة كتلتها 1000 كجم بسرعة 20 م/ث:'), [o('20 kJ', '20 كيلوجول'), o('200 kJ', '200 كيلوجول'), o('400 kJ', '400 كيلوجول'), o('10 kJ', '10 كيلوجول')], 1,
+    o('KE = ½mv² = ½ × 1000 × 20² = 200 000 J = 200 kJ.', 'الطاقة الحركية = ½mv² = ½ × 1000 × 20² = 200000 جول = 200 كيلوجول.')),
+  Q('d4', 'dynamics', o('The momentum of a 2 kg mass moving at 3 m/s is:', 'كمية الحركة لكتلة 2 كجم تتحرك بسرعة 3 م/ث:'), [o('1.5 kg·m/s', '1.5 كجم·م/ث'), o('5 kg·m/s', '5 كجم·م/ث'), o('6 kg·m/s', '6 كجم·م/ث'), o('9 kg·m/s', '9 كجم·م/ث')], 2,
+    o('p = m·v = 2 × 3 = 6 kg·m/s.', 'p = m·v = 2 × 3 = 6 كجم·م/ث.')),
+  Q('d5', 'dynamics', o('A ball is launched at 20 m/s at 45° on level ground. Ignoring air resistance, its range is about:', 'قُذفت كرة بسرعة 20 م/ث بزاوية 45° على أرض مستوية. بإهمال مقاومة الهواء، مداها تقريبًا:'), [o('10.2 m', '10.2 م'), o('20.4 m', '20.4 م'), o('40.8 m', '40.8 م'), o('81.5 m', '81.5 م')], 2,
+    o('R = v²·sin(2θ)/g = 400 × 1 / 9.81 ≈ 40.8 m. 45° gives the maximum range.', 'المدى = v²·sin(2θ)/g = 400 × 1 / 9.81 ≈ 40.8 م. وزاوية 45° تعطي أقصى مدى.')),
+  Q('d6', 'dynamics', o('A car takes a curve of radius 5 m at 10 m/s. Its centripetal acceleration is:', 'سيارة تأخذ منحنى نصف قطره 5 م بسرعة 10 م/ث. تسارعها المركزي:'), [o('2 m/s²', '2 م/ث²'), o('10 m/s²', '10 م/ث²'), o('20 m/s²', '20 م/ث²'), o('50 m/s²', '50 م/ث²')], 2,
+    o('a = v²/r = 10² / 5 = 20 m/s².', 'a = v²/r = 10² / 5 = 20 م/ث².')),
+  Q('d7', 'dynamics', o('The power needed to lift 500 kg by 10 m in 10 s (no losses) is about:', 'القدرة اللازمة لرفع 500 كجم مسافة 10 م في 10 ث (بدون فقد) تقريبًا:'), [o('0.49 kW', '0.49 كيلوواط'), o('4.9 kW', '4.9 كيلوواط'), o('49 kW', '49 كيلوواط'), o('490 kW', '490 كيلوواط')], 1,
+    o('P = m·g·h / t = 500 × 9.81 × 10 / 10 ≈ 4905 W ≈ 4.9 kW.', 'P = m·g·h / t = 500 × 9.81 × 10 / 10 ≈ 4905 واط ≈ 4.9 كيلوواط.')),
+  Q('d8', 'dynamics', o('A 1 kg mass hangs on a spring with k = 400 N/m. Its natural frequency is about:', 'كتلة 1 كجم معلقة في زنبرك ثابته k = 400 ن/م. ترددها الطبيعي تقريبًا:'), [o('0.05 Hz', '0.05 هرتز'), o('3.18 Hz', '3.18 هرتز'), o('20 Hz', '20 هرتز'), o('400 Hz', '400 هرتز')], 1,
+    o('ω = √(k/m) = √400 = 20 rad/s; f = ω/2π ≈ 3.18 Hz. 20 is in rad/s, not Hz.', 'ω = √(k/m) = √400 = 20 راديان/ث، وf = ω/2π ≈ 3.18 هرتز. القيمة 20 بالراديان/ث وليست بالهرتز.')),
+
+  // ── Engineering materials (1.3) ──
+  Q('a1', 'materials', o('Resistance to indentation and scratching is called:', 'مقاومة المادة للخدش والانبعاج تسمى:'), [o('Toughness', 'المتانة'), o('Hardness', 'الصلادة'), o('Ductility', 'المطيلية'), o('Elasticity', 'المرونة')], 1,
+    o('Hardness (Brinell, Rockwell, Vickers tests). Toughness is energy absorbed before fracture.', 'الصلادة (اختبارات برينل وروكويل وفيكرز). أما المتانة فهي الطاقة الممتصة قبل الكسر.')),
+  Q('a2', 'materials', o('The modulus of elasticity (Young’s modulus) of structural steel is about:', 'معامل المرونة (معامل يونج) للحديد الإنشائي تقريبًا:'), [o('20 GPa', '20 جيجاباسكال'), o('70 GPa', '70 جيجاباسكال'), o('200 GPa', '200 جيجاباسكال'), o('2000 GPa', '2000 جيجاباسكال')], 2,
+    o('E ≈ 200 GPa for steel; aluminium is about 70 GPa and normal concrete about 25–35 GPa.', 'E ≈ 200 جيجاباسكال للحديد، والألومنيوم نحو 70، والخرسانة العادية نحو 25–35.')),
+  Q('a3', 'materials', o('A 2 m steel bar warms by 50 °C (α = 12 × 10⁻⁶ /°C). It gets longer by:', 'قضيب حديد طوله 2 م ارتفعت حرارته 50 °م (α = 12 × 10⁻⁶ /°م). يزيد طوله بمقدار:'), [o('0.12 mm', '0.12 مم'), o('0.6 mm', '0.6 مم'), o('1.2 mm', '1.2 مم'), o('12 mm', '12 مم')], 2,
+    o('ΔL = α·L·ΔT = 12×10⁻⁶ × 2000 mm × 50 = 1.2 mm.', 'ΔL = α·L·ΔT = 12×10⁻⁶ × 2000 مم × 50 = 1.2 مم.')),
+  Q('a4', 'materials', o('The energy a material can absorb before it fractures is its:', 'الطاقة التي تمتصها المادة قبل أن تنكسر تسمى:'), [o('Hardness', 'الصلادة'), o('Stiffness', 'الجساءة'), o('Toughness', 'المتانة'), o('Yield strength', 'مقاومة الخضوع')], 2,
+    o('Toughness is the area under the stress–strain curve; the Charpy impact test measures it.', 'المتانة هي المساحة تحت منحنى الإجهاد والانفعال، ويقيسها اختبار شاربي للصدم.')),
+  Q('a5', 'materials', o('Stainless steel resists corrosion mainly because it contains at least about 10.5% of:', 'الحديد الذي لا يصدأ يقاوم التآكل أساسًا لاحتوائه على 10.5٪ على الأقل من:'), [o('Carbon', 'الكربون'), o('Chromium', 'الكروم'), o('Copper', 'النحاس'), o('Lead', 'الرصاص')], 1,
+    o('Chromium forms a thin, self-healing chromium oxide layer on the surface.', 'الكروم يكوّن طبقة رقيقة من أكسيد الكروم على السطح تُرمم نفسها.')),
+  Q('a6', 'materials', o('Hot-dip galvanising protects steel with a coating of:', 'الجلفنة على الساخن تحمي الحديد بطبقة من:'), [o('Zinc', 'الزنك'), o('Tin', 'القصدير'), o('Nickel', 'النيكل'), o('Epoxy', 'الإيبوكسي')], 0,
+    o('Zinc protects as a barrier and sacrificially: it corrodes first, even at scratches.', 'الزنك يحمي كحاجز وكأنود مضحٍّ: يتآكل هو أولًا حتى عند الخدوش.')),
+  Q('a7', 'materials', o('Poisson’s ratio for most metals is about:', 'نسبة بواسون لمعظم المعادن تقريبًا:'), [same('0.03'), same('0.3'), same('0.5'), same('1.0')], 1,
+    o('About 0.3 for steel and aluminium; 0.5 is the upper limit (incompressible, e.g. rubber).', 'نحو 0.3 للحديد والألومنيوم، و0.5 هو الحد الأعلى (مادة غير قابلة للانضغاط مثل المطاط).')),
+  Q('a8', 'materials', o('The density of aluminium is about:', 'كثافة الألومنيوم تقريبًا:'), [o('1000 kg/m³', '1000 كجم/م³'), o('2700 kg/m³', '2700 كجم/م³'), o('7850 kg/m³', '7850 كجم/م³'), o('8900 kg/m³', '8900 كجم/م³')], 1,
+    o('Aluminium ≈ 2700 kg/m³, about a third of steel (7850). Copper is about 8900, water 1000.', 'الألومنيوم ≈ 2700 كجم/م³، أي نحو ثلث الحديد (7850). النحاس نحو 8900 والماء 1000.')),
+
+  // ── Heat transfer and HVAC (1.3) ──
+  Q('q1', 'heat', o('A 0.2 m thick wall (k = 0.5 W/m·K) has an area of 10 m² and a 20 K temperature difference. The heat flow is:', 'حائط سمكه 0.2 م (k = 0.5 واط/م·كلفن) مساحته 10 م² وفرق الحرارة عبره 20 كلفن. معدل انتقال الحرارة:'), [o('20 W', '20 واط'), o('50 W', '50 واط'), o('500 W', '500 واط'), o('5000 W', '5000 واط')], 2,
+    o('q = k·A·ΔT / L = 0.5 × 10 × 20 / 0.2 = 500 W.', 'q = k·A·ΔT / L = 0.5 × 10 × 20 / 0.2 = 500 واط.')),
+  Q('q2', 'heat', o('A wall’s total thermal resistance is 2.5 m²·K/W. Its U-value is:', 'المقاومة الحرارية الكلية لحائط 2.5 م²·كلفن/واط. قيمة U له:'), [o('0.25 W/m²·K', '0.25 واط/م²·كلفن'), o('0.4 W/m²·K', '0.4 واط/م²·كلفن'), o('2.5 W/m²·K', '2.5 واط/م²·كلفن'), o('4 W/m²·K', '4 واط/م²·كلفن')], 1,
+    o('U = 1 / R = 1 / 2.5 = 0.4 W/m²·K. A lower U means better insulation.', 'U = 1 / R = 1 / 2.5 = 0.4 واط/م²·كلفن. وكلما قلّت U كان العزل أفضل.')),
+  Q('q3', 'heat', o('Heating 100 kg of water by 10 °C (c = 4.186 kJ/kg·K) takes about:', 'تسخين 100 كجم ماء بمقدار 10 °م (c = 4.186 كيلوجول/كجم·كلفن) يحتاج تقريبًا:'), [o('0.42 MJ', '0.42 ميجاجول'), o('1 MJ', '1 ميجاجول'), o('4.19 MJ', '4.19 ميجاجول'), o('41.9 MJ', '41.9 ميجاجول')], 2,
+    o('Q = m·c·ΔT = 100 × 4.186 × 10 = 4186 kJ ≈ 4.19 MJ.', 'Q = m·c·ΔT = 100 × 4.186 × 10 = 4186 كيلوجول ≈ 4.19 ميجاجول.')),
+  Q('q4', 'heat', o('Heat transfer that needs no medium and works through a vacuum is:', 'انتقال الحرارة الذي لا يحتاج وسطًا ويحدث في الفراغ هو:'), [o('Conduction', 'التوصيل'), o('Convection', 'الحمل'), o('Radiation', 'الإشعاع'), o('Evaporation', 'التبخير')], 2,
+    o('Radiation travels as electromagnetic waves; conduction and convection need matter.', 'الإشعاع ينتقل كموجات كهرومغناطيسية، أما التوصيل والحمل فيحتاجان مادة.')),
+  Q('q5', 'heat', o('The heat radiated by a black body is proportional to its absolute temperature to the power:', 'الحرارة المشعة من جسم أسود تتناسب مع درجة حرارته المطلقة مرفوعة للأس:'), [same('1'), same('2'), same('3'), same('4')], 3,
+    o('Stefan–Boltzmann law: q = σ·T⁴ (T in kelvin). Doubling T multiplies radiation by 16.', 'قانون ستيفان–بولتزمان: q = σ·T⁴ (T بالكلفن). مضاعفة T تضاعف الإشعاع 16 مرة.')),
+  Q('q6', 'heat', o('A good thermal insulation material has:', 'مادة العزل الحراري الجيدة لها:'), [o('High thermal conductivity', 'موصلية حرارية عالية'), o('Low thermal conductivity', 'موصلية حرارية منخفضة'), o('High density', 'كثافة عالية'), o('A dark colour', 'لون داكن')], 1,
+    o('Insulation slows conduction: low k, often from trapped still air (mineral wool, foams).', 'العزل يبطئ التوصيل: k منخفضة، غالبًا بسبب هواء ساكن محبوس (الصوف الصخري والفوم).')),
+  Q('q7', 'heat', o('For the same fluids, inlet temperatures and area, which heat exchanger arrangement usually transfers the most heat?', 'لنفس الموائع ودرجات الدخول والمساحة، أي ترتيب لمبادل حراري ينقل عادة أكبر كمية حرارة؟'), [o('Parallel flow', 'السريان المتوازي'), o('Counterflow', 'السريان المعاكس'), o('They are always equal', 'متساويان دائمًا'), o('Neither works', 'لا يعمل أي منهما')], 1,
+    o('Counterflow keeps a larger mean temperature difference (LMTD) along the exchanger.', 'السريان المعاكس يحافظ على فرق متوسط حرارة (LMTD) أكبر على طول المبادل.')),
+  Q('q8', 'heat', o('A chiller cools 2 kg/s of water from 12 °C to 7 °C. Its cooling capacity is about:', 'مُبرد مياه (تشيلر) يبرد 2 كجم/ث من الماء من 12 °م إلى 7 °م. قدرته التبريدية تقريبًا:'), [o('4.2 kW', '4.2 كيلوواط'), o('10 kW', '10 كيلوواط'), o('41.9 kW', '41.9 كيلوواط'), o('419 kW', '419 كيلوواط')], 2,
+    o('Q = ṁ·c·ΔT = 2 × 4.186 × 5 ≈ 41.9 kW (about 11.9 tons of refrigeration).', 'Q = ṁ·c·ΔT = 2 × 4.186 × 5 ≈ 41.9 كيلوواط (نحو 11.9 طن تبريد).')),
+
+  // ── Electrical power and machines (1.3) ──
+  Q('w1', 'power', o('A three-phase load at 400 V draws 100 A at power factor 0.8. Its real power is about:', 'حمل ثلاثي الأوجه على 400 فولت يسحب 100 أمبير بمعامل قدرة 0.8. قدرته الفعلية تقريبًا:'), [o('32 kW', '32 كيلوواط'), o('55.4 kW', '55.4 كيلوواط'), o('69.3 kW', '69.3 كيلوواط'), o('96 kW', '96 كيلوواط')], 1,
+    o('P = √3·V·I·pf = 1.732 × 400 × 100 × 0.8 ≈ 55.4 kW. 69.3 is the apparent power in kVA.', 'P = √3·V·I·pf = 1.732 × 400 × 100 × 0.8 ≈ 55.4 كيلوواط. أما 69.3 فهي القدرة الظاهرية بالكيلوفولت أمبير.')),
+  Q('w2', 'power', o('A load takes 80 kW with an apparent power of 100 kVA. Its power factor is:', 'حمل يستهلك 80 كيلوواط وقدرته الظاهرية 100 كيلوفولت أمبير. معامل القدرة:'), [same('0.6'), same('0.8'), same('1.25'), same('0.2')], 1,
+    o('pf = P / S = 80 / 100 = 0.8. The reactive power is √(100² − 80²) = 60 kVAr.', 'معامل القدرة = P / S = 80 / 100 = 0.8. والقدرة غير الفعالة √(100² − 80²) = 60 كيلوفار.')),
+  Q('w3', 'power', o('A transformer with a 10:1 turns ratio has 11 kV on the primary. The secondary voltage is:', 'محول نسبة لفاته 10:1 وجهد الابتدائي 11 كيلوفولت. جهد الثانوي:'), [o('110 V', '110 فولت'), o('1.1 kV', '1.1 كيلوفولت'), o('11 kV', '11 كيلوفولت'), o('110 kV', '110 كيلوفولت')], 1,
+    o('V₂ = V₁ × N₂/N₁ = 11 000 / 10 = 1100 V = 1.1 kV.', 'V₂ = V₁ × N₂/N₁ = 11000 / 10 = 1100 فولت = 1.1 كيلوفولت.')),
+  Q('w4', 'power', o('The synchronous speed of a 4-pole motor on a 50 Hz supply is:', 'السرعة التزامنية لمحرك 4 أقطاب على تردد 50 هرتز:'), [o('750 rpm', '750 لفة/دقيقة'), o('1500 rpm', '1500 لفة/دقيقة'), o('3000 rpm', '3000 لفة/دقيقة'), o('3600 rpm', '3600 لفة/دقيقة')], 1,
+    o('Ns = 120·f / p = 120 × 50 / 4 = 1500 rpm. An induction motor runs a little slower (slip).', 'Ns = 120·f / p = 120 × 50 / 4 = 1500 لفة/دقيقة. ومحرك الحث يدور أبطأ قليلًا (الانزلاق).')),
+  Q('w5', 'power', o('A residual current device (RCD / GFCI) mainly protects against:', 'جهاز التيار المتبقي (RCD / GFCI) يحمي أساسًا من:'), [o('Overload of the cable', 'التحميل الزائد للكابل'), o('Electric shock from earth leakage', 'الصعق الكهربائي بسبب تسرب التيار للأرض'), o('Voltage drop', 'هبوط الجهد'), o('Lightning', 'الصواعق')], 1,
+    o('It trips when the outgoing and returning currents differ (typically by 30 mA), e.g. current flowing through a person.', 'يفصل عندما يختلف التيار الخارج عن الراجع (عادة 30 مللي أمبير)، مثل مرور تيار في جسم إنسان.')),
+  Q('w6', 'power', o('A 2 kW heater runs for 5 hours. The energy used is:', 'سخان قدرته 2 كيلوواط يعمل 5 ساعات. الطاقة المستهلكة:'), [o('0.4 kWh', '0.4 كيلوواط ساعة'), o('2.5 kWh', '2.5 كيلوواط ساعة'), o('7 kWh', '7 كيلوواط ساعة'), o('10 kWh', '10 كيلوواط ساعة')], 3,
+    o('E = P·t = 2 kW × 5 h = 10 kWh.', 'E = P·t = 2 كيلوواط × 5 ساعات = 10 كيلوواط ساعة.')),
+  Q('w7', 'power', o('A single-phase 230 V heater draws 10 A (power factor 1). Its power is:', 'سخان أحادي الوجه 230 فولت يسحب 10 أمبير (معامل قدرة 1). قدرته:'), [o('23 W', '23 واط'), o('230 W', '230 واط'), o('2.3 kW', '2.3 كيلوواط'), o('4.0 kW', '4.0 كيلوواط')], 2,
+    o('P = V·I·pf = 230 × 10 × 1 = 2300 W = 2.3 kW.', 'P = V·I·pf = 230 × 10 × 1 = 2300 واط = 2.3 كيلوواط.')),
+  Q('w8', 'power', o('With the same current and cable size, doubling the cable length makes the voltage drop:', 'بنفس التيار ومقطع الكابل، مضاعفة طول الكابل تجعل هبوط الجهد:'), [o('Halve', 'ينخفض للنصف'), o('Stay the same', 'يبقى كما هو'), o('Double', 'يتضاعف'), o('Quadruple', 'يزيد 4 مرات')], 2,
+    o('Resistance is proportional to length (R = ρL/A), so the drop V = I·R doubles.', 'المقاومة تتناسب مع الطول (R = ρL/A)، فيتضاعف هبوط الجهد V = I·R.')),
+
+  // ── Project management (1.3) ──
+  Q('j1', 'management', o('The critical path of a project network is:', 'المسار الحرج في شبكة المشروع هو:'), [o('The shortest path', 'أقصر مسار'), o('The longest path, which sets the shortest possible project duration', 'أطول مسار، وهو الذي يحدد أقصر مدة ممكنة للمشروع'), o('The most expensive path', 'أغلى مسار'), o('The path with the most activities', 'المسار الذي فيه أكثر عدد من الأنشطة')], 1,
+    o('Any delay on the longest chain of dependent activities delays the whole project.', 'أي تأخير في أطول سلسلة من الأنشطة المرتبطة يؤخر المشروع كله.')),
+  Q('j2', 'management', o('The total float of an activity on the critical path is:', 'السماحية الكلية لنشاط على المسار الحرج:'), [o('Zero', 'صفر'), o('One day', 'يوم واحد'), o('Equal to its duration', 'تساوي مدته'), o('Negative always', 'سالبة دائمًا')], 0,
+    o('Critical activities have no float (in a schedule that meets its deadline).', 'الأنشطة الحرجة ليس لها سماحية (في جدول يلتزم بموعده النهائي).')),
+  Q('j3', 'management', o('Earned value is 80 and planned value is 100. The schedule performance index (SPI) is:', 'القيمة المكتسبة 80 والقيمة المخططة 100. مؤشر أداء الجدول (SPI):'), [same('0.8'), same('1.25'), same('20'), same('180')], 0,
+    o('SPI = EV / PV = 80 / 100 = 0.8: behind schedule (below 1).', 'SPI = EV / PV = 80 / 100 = 0.8: متأخر عن الجدول (أقل من 1).')),
+  Q('j4', 'management', o('Earned value is 90 and actual cost is 100. The cost performance index (CPI) means:', 'القيمة المكتسبة 90 والتكلفة الفعلية 100. مؤشر أداء التكلفة (CPI) يعني:'), [o('0.9: over budget', '0.9: تجاوز للميزانية'), o('1.11: under budget', '1.11: أقل من الميزانية'), o('0.9: under budget', '0.9: أقل من الميزانية'), o('1.11: over budget', '1.11: تجاوز للميزانية')], 0,
+    o('CPI = EV / AC = 90 / 100 = 0.9. Below 1 means each unit spent earned less than planned: over budget.', 'CPI = EV / AC = 90 / 100 = 0.9. أقل من 1 يعني أن كل وحدة صُرفت حققت أقل من المخطط: تجاوز للميزانية.')),
+  Q('j5', 'management', o('An activity has optimistic 4, most likely 6 and pessimistic 14 days. Its PERT expected duration is:', 'نشاط مدته المتفائلة 4 والأرجح 6 والمتشائمة 14 يومًا. مدته المتوقعة حسب PERT:'), [o('6 days', '6 أيام'), o('7 days', '7 أيام'), o('8 days', '8 أيام'), o('9 days', '9 أيام')], 1,
+    o('te = (a + 4m + b) / 6 = (4 + 24 + 14) / 6 = 7 days.', 'te = (a + 4m + b) / 6 = (4 + 24 + 14) / 6 = 7 أيام.')),
+  Q('j6', 'management', o('A Gantt chart shows:', 'مخطط جانت يعرض:'), [o('Costs by trade', 'التكاليف حسب البند'), o('Activities as bars against time', 'الأنشطة كأعمدة على محور الزمن'), o('The site layout', 'مخطط الموقع'), o('The organisation chart', 'الهيكل التنظيمي')], 1,
+    o('Each bar is an activity from its start to its finish date; links can show dependencies.', 'كل عمود نشاط من تاريخ بدايته لنهايته، ويمكن أن تظهر الروابط بين الأنشطة.')),
+  Q('j7', 'management', o('“Scope creep” means:', 'مصطلح «زحف النطاق» يعني:'), [o('Uncontrolled growth of the work without matching time or budget', 'زيادة غير منضبطة في الأعمال دون وقت أو ميزانية مقابلة'), o('Reducing the scope to save money', 'تقليل النطاق لتوفير المال'), o('A slow start on site', 'بداية بطيئة في الموقع'), o('Approving a change order', 'اعتماد أمر تغيير')], 0,
+    o('Small additions accepted without formal change control add up and hurt time and cost.', 'إضافات صغيرة تُقبل بدون إدارة تغيير رسمية تتراكم وتضر بالوقت والتكلفة.')),
+  Q('j8', 'management', o('On a construction project, an RFI is a:', 'في مشروع إنشائي، الـ RFI هو:'), [o('Request for information', 'طلب معلومات'), o('Request for inspection', 'طلب فحص'), o('Report of final installation', 'تقرير التركيب النهائي'), o('Rate for items', 'سعر البنود')], 0,
+    o('A formal question to the designer or consultant to clarify drawings or specifications.', 'سؤال رسمي للمصمم أو الاستشاري لتوضيح المخططات أو المواصفات.')),
 ];
 
 /** Rotate each question's options so the correct answer is spread evenly over the four positions

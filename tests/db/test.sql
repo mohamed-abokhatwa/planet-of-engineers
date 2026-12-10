@@ -504,4 +504,24 @@ do $$ begin
   perform ok('university list: ' || (select count(*) from universities) || ' in ' || (select count(distinct country) from universities) || ' countries');
 end $$;
 
+-- ── 1.3: anonymous usage counts ──
+select set_config('request.jwt.claim.sub', 'aaaaaaaa-0000-0000-0000-000000000001', false); set role authenticated;
+select log_usage('[{"e":"tool","k":"beam","n":3},{"e":"open","k":"","n":1},{"e":"hack","k":"x","n":5},{"e":"tool","k":"DROP TABLE;","n":2},{"e":"pdf","k":"beam","n":9999}]'::jsonb, 'android', '1.3.0');
+select log_usage('[{"e":"tool","k":"beam","n":2}]'::jsonb, 'android', '1.3.0');
+select log_usage('"not an array"'::jsonb, 'android', '1.3.0');
+select must_fail('select * from usage_daily', 'permission denied', 'users cannot read usage counts');
+select must_fail($q$insert into usage_daily (event, key, n) values ('tool', 'x', 1)$q$, 'permission denied', 'users cannot write usage counts directly');
+reset role;
+do $$ begin
+  assert (select n from usage_daily where event = 'tool' and key = 'beam') = 5, 'counts add up';
+  assert (select n from usage_daily where event = 'pdf') = 500, 'a single row is capped at 500';
+  assert not exists (select 1 from usage_daily where event = 'hack' or key like '%drop%'), 'unknown events and bad keys skipped';
+  assert (select count(*) from usage_daily) = 3, 'three rows stored';
+  assert not exists (select 1 from information_schema.columns where table_name = 'usage_daily' and column_name in ('user_id', 'uid', 'profile_id')), 'no user column';
+  perform ok('usage counts: aggregated, validated, no user id, not readable by users');
+end $$;
+select set_config('request.jwt.claim.sub', '', false); set role anon;
+select must_fail($q$select log_usage('[]'::jsonb, 'ios', '1.3.0')$q$, 'permission denied', 'anon cannot log usage');
+reset role;
+
 select 'TOTAL PASSED: ' || n from public._t;

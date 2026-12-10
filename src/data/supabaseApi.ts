@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
-import type { Api, ClaimResult, Profile } from './api';
+import type { Api, ClaimResult, Profile, UsageRow } from './api';
 import { sessionStorage } from '../lib/sessionStorage';
 import { modErrorOf, utcDay } from './api';
 import { checkPostText } from '../lib/moderation';
@@ -431,6 +431,11 @@ export class SupabaseApi implements Api {
     } catch {
       return { ok: false, reason: 'network' };
     }
+  }
+
+  async logUsage(rows: UsageRow[], platform: string, version: string) {
+    // an older database without the function just drops the counts
+    await this.rpcOr('log_usage', { p_rows: rows, p_platform: platform, p_version: version }, () => undefined);
   }
 
   async deleteAccount() {

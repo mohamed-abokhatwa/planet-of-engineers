@@ -29,7 +29,7 @@ for (const q of PRACTICE) {
   expect(`${q.id}: known track`, TRACKS.some((t) => t.id === q.track));
 }
 for (const t of TRACKS) expect(`${t.id}: at least 6 questions`, trackQuestions(t.id).length >= 6);
-expect('90 practice questions', PRACTICE.length === 90, String(PRACTICE.length));
+expect('138 practice questions', PRACTICE.length === 138, String(PRACTICE.length));
 // answers are spread over the four positions, so guessing one letter does not pay
 const pos = [0, 1, 2, 3].map((i) => PRACTICE.filter((q) => q.answer === i).length);
 expect('answer positions are spread evenly', Math.max(...pos) - Math.min(...pos) <= 1, pos.join(','));
@@ -53,6 +53,13 @@ const checks: [string, number, number?][] = [
   ['h2', -273.15], ['h3', (1 - 300 / 600) * 100], ['h5', 2 * 4.18 * 10], ['h7', 3 / 1], ['h10', 3600],
   ['c3', 420], ['c4', 25], ['c8', (7850 * Math.PI * 0.016 ** 2) / 4, 0.005],
   ['g5', 1 / (1 + 1)], ['g8', 18 * 5],
+  // 1.3 tracks
+  ['p1', (2 + 4 + 6 + 8) / 4], ['p2', [3, 7, 1, 9, 5].sort((a, b) => a - b)[2]], ['p6', Math.sqrt([2, 4, 4, 4, 5, 5, 7, 9].reduce((a, x) => a + (x - 5) ** 2, 0) / 8)], ['p7', 0.9 * 0.9], ['p8', 1 - 0.1 ** 2],
+  ['d1', 0.5 * (20 / 10) * 10 ** 2], ['d2', g * 3, 0.01], ['d3', (0.5 * 1000 * 20 ** 2) / 1000], ['d4', 2 * 3], ['d5', 20 ** 2 / g, 0.01], ['d6', 10 ** 2 / 5], ['d7', (500 * g * 10) / 10 / 1000, 0.01], ['d8', Math.sqrt(400) / (2 * Math.PI), 0.01],
+  ['a2', 200], ['a3', 12e-6 * 2000 * 50], ['a7', 0.3], ['a8', 2700],
+  ['q1', (0.5 * 10 * 20) / 0.2], ['q2', 1 / 2.5], ['q3', (100 * 4.186 * 10) / 1000, 0.01], ['q5', 4], ['q8', 2 * 4.186 * 5, 0.01],
+  ['w1', (Math.sqrt(3) * 400 * 100 * 0.8) / 1000, 0.01], ['w2', 80 / 100], ['w3', 11 / 10], ['w4', (120 * 50) / 4], ['w6', 2 * 5], ['w7', (230 * 10) / 1000],
+  ['j3', 80 / 100], ['j4', 90 / 100], ['j5', (4 + 4 * 6 + 14) / 6],
   ['x1', 1000 * 1.1 ** 2], ['x2', 1100 / 1.1], ['x3', 50000 / 10000], ['x4', (100000 - 20000) / 8], ['x6', Math.log(2) / Math.log(1.08), 0.01], ['x8', (1.01 ** 12 - 1) * 100, 0.001],
 ];
 for (const [id, want, rel] of checks) {
@@ -68,6 +75,10 @@ expect('m1 derivative', correct('m1') === '3x²');
 expect('m5 derivative', correct('m5') === '2e^(2x)');
 expect('m6 roots', [2, 3].every((r) => r * r - 5 * r + 6 === 0) && correct('m6') === '2 and 3');
 expect('m10 size', correct('m10') === '2×4');
+expect('p3 two heads', correct('p3') === '1/4' && 0.5 * 0.5 === 0.25);
+expect('p5 die above 4', correct('p5') === '1/3');
+expect('w8 double length → double drop', correct('w8') === 'Double');
+expect('w5 RCD', correct('w5').startsWith('Electric shock'));
 expect('t6 buckling: double length → quarter load', (1 / 2 ** 2) === 0.25 && correct('t6') === 'A quarter');
 expect('f2 continuity: half area → double velocity', correct('f2') === 'Doubles');
 expect('f6 head loss ∝ V²', correct('f6') === 'Four times');

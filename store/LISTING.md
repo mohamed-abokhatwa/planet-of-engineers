@@ -221,3 +221,45 @@ What's new in 1.2
 
 ### Promotional text (EN)
 59 offline engineering tools with interactive graphs, Site SOS, Salary Compass and a Campus for students.
+
+## Version 1.3.0 (December 2026): growth update
+
+Goal: make the first minute useful (tools and exam prep first), give engineers something to send (PDF reports), and stop
+showing small community numbers. General for every country: no country-specific exam.
+
+### Listing texts (both stores)
+| Field | English | العربية |
+|---|---|---|
+| Subtitle, Apple (30) | Engineering tools & exam prep | أدوات هندسية وتحضير للاختبارات |
+| Short description, Google (80) | 59 engineering tools, PDF reports, exam prep, answers from engineers worldwide. | 59 أداة هندسية، تقارير PDF، تحضير لاختبارات المزاولة، وإجابات من مهندسي العالم |
+| Keywords, Apple (100) | engineering calculator,engineering exam,engineer,civil,structural,mechanical,electrical,HVAC,PDF | حاسبة هندسية,اختبار مزاولة,مهندس,هندسة,مدني,إنشائي,ميكانيكا,كهرباء,تكييف,خرسانة,تقرير,PDF |
+| Promotional text, Apple (170) | New: turn any calculation into a clean PDF report, and prepare for licensing exams with timed mock exams in English and Arabic. | جديد: حوّل أي حساب إلى تقرير PDF مرتب، واستعد لاختبارات مزاولة المهنة باختبارات تجريبية بوقت بالعربية والإنجليزية. |
+
+No exam trademarks (FE, PE) in keywords or titles; the app text says "such as the FE and PE" only as a description.
+
+### What's new 1.3 (EN)
+What's new in 1.3
+- PDF calculation reports: inputs, results, project, your name and company, ready to send to a consultant
+- Send any result on WhatsApp in one tap
+- Exam prep: timed mock exams (10, 20 or 40 questions), results by subject, your weak topics and a "review my mistakes" mode
+- 48 new exam questions in 6 new subjects: probability, dynamics, materials, heat transfer and HVAC, electrical power, project management
+- Your favourite tools now sit at the top of the home screen
+- A cleaner home screen
+
+### What's new 1.3 (AR)
+الجديد في 1.3
+- تقارير حسابات PDF: المدخلات والنتائج والمشروع واسمك وشركتك، جاهزة للإرسال للاستشاري
+- أرسل أي نتيجة على واتساب بضغطة واحدة
+- التحضير للاختبارات: اختبارات تجريبية بوقت (10 أو 20 أو 40 سؤالًا)، والنتيجة حسب المادة، ونقاط ضعفك، ووضع «مراجعة أخطائي»
+- 48 سؤالًا جديدًا في 6 مواد جديدة: الاحتمالات، الديناميكا، المواد، انتقال الحرارة والتكييف، القوى الكهربائية، إدارة المشروعات
+- أدواتك المفضلة أصبحت في أعلى الشاشة الرئيسية
+- شاشة رئيسية أوضح
+
+### Data safety (Google) and App Privacy (Apple): one addition in 1.3
+The app now sends **anonymous daily usage counts** (screen / tool / PDF / exam events, platform, app version; no user
+ID, device ID, inputs or text). Declare it:
+
+- **Google Play → Data safety:** App activity → **App interactions**: Collected: Yes · Shared: No · Processed ephemerally: No ·
+  Required (users can't turn it off) · Purpose: **Analytics** · Not linked to identity.
+- **Apple → App Privacy:** Usage Data → **Product Interaction** · Used for **Analytics** · **Not linked** to the user ·
+  Not used for tracking.

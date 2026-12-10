@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import * as Sentry from '@sentry/react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
@@ -12,6 +12,8 @@ import { IBMPlexMono_500Medium, IBMPlexMono_600SemiBold } from '@expo-google-fon
 import { AppProvider, backendMissing, useApp } from '../lib/store';
 import { ErrorBoundary as AppErrorBoundary } from '../components/ErrorBoundary';
 import { useTheme } from '../theme';
+import { screenKey, startUsage, track } from '../lib/analytics';
+import { markFirstOpen } from '../lib/review';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -25,7 +27,8 @@ export { AppErrorBoundary as ErrorBoundary };
 
 function Root() {
   const { name, colors } = useTheme();
-  const { ready } = useApp();
+  const { ready, api } = useApp();
+  const path = usePathname();
   const [fontsLoaded, fontError] = useFonts({
     IBMPlexSans_400Regular,
     IBMPlexSans_500Medium,
@@ -42,6 +45,16 @@ function Root() {
   useEffect(() => {
     if (loaded) SplashScreen.hideAsync().catch(() => {});
   }, [loaded]);
+
+  useEffect(() => {
+    if (!ready) return;
+    startUsage(api);
+    markFirstOpen();
+  }, [ready, api]);
+
+  useEffect(() => {
+    if (ready && path) track('screen', screenKey(path));
+  }, [ready, path]);
 
   if (!loaded) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
 
@@ -80,6 +93,8 @@ function Root() {
         <Stack.Screen name="opportunity-new" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="practice/index" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="practice/[track]" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="practice/mock" options={{ animation: 'slide_from_right', gestureEnabled: false }} />
+        <Stack.Screen name="practice/mistakes" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="moderation" options={{ animation: 'slide_from_right' }} />
       </Stack>
     </View>

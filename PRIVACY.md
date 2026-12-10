@@ -17,6 +17,7 @@ Planet of Engineers is a free app for engineers: offline calculators, a question
 | **Votes, reports and blocks** | Nobody (only totals) | To rank answers, remove harmful content and hide people you block. They are never told. |
 | **Salary entry** (country, discipline, years, monthly gross, currency) | **Nobody, ever, individually** | Only statistics are shown, and only when at least 5 engineers have shared for the same country and discipline. You can update or delete it. |
 | **Daily Challenge answers** | Nobody (only weekly points on the leaderboard) | For your streak and the weekly leaderboard. Individual answers are deleted after 30 days; only totals are kept. |
+| **Anonymous usage counts** | Nobody (only daily totals) | How many times each screen and tool was opened, PDF reports made and exams taken, as daily totals per app version and platform. Not linked to your account or device; no inputs, text or results. Used only to improve the app; kept about a year. |
 | **Language and time zone** | Nobody | To show the app in your language. |
 
 We do **not** collect your location, contacts, camera, microphone, advertising ID or browsing history. Photos are read only when you choose one to attach.

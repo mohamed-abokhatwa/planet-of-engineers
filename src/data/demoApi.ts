@@ -521,6 +521,10 @@ export class DemoApi implements Api {
     return { ok: false, reason: 'invalid' };
   }
 
+  async logUsage() {
+    // demo mode keeps nothing
+  }
+
   async deleteAccount() {
     this.s = empty();
     await AsyncStorage.removeItem(KEY);

@@ -1,5 +1,6 @@
 import type { Discipline, Role } from './types';
 import { campusAr, campusEn } from './i18n-campus';
+import { growAr, growEn } from './i18n-grow';
 
 export type Locale = 'en' | 'ar';
 export const LANGUAGES: { code: Locale; native: string; english: string; rtl: boolean }[] = [
@@ -167,6 +168,7 @@ const en = {
   save: 'Save',
   verifyNote: 'Calculations are for estimation only. Verify with applicable codes and a licensed engineer.',
   ...campusEn,
+  ...growEn,
 };
 
 export type StringKey = keyof typeof en;
@@ -316,6 +318,7 @@ const ar: Record<StringKey, string> = {
   save: 'حفظ',
   verifyNote: 'الحسابات تقديرية فقط. راجعها مع الأكواد المعتمدة ومهندس مرخص.',
   ...campusAr,
+  ...growAr,
 };
 
 export const strings: Record<Locale, Record<StringKey, string>> = { en, ar };

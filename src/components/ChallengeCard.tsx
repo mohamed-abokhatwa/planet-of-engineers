@@ -62,7 +62,7 @@ export function ChallengeCard({ today, streak, onAnswered }: { today: TodayChall
                   · {correct ? t('correct') : t('wrong')}
                 </Txt>
               </Row>
-              <Txt v="small" numberOfLines={1} style={{ fontSize: 12, marginTop: 1 }}>
+              <Txt v="small" numberOfLines={2} style={{ fontSize: 12, marginTop: 1 }}>
                 {tr({ en: 'Answer: ', ar: 'الإجابة: ' })}
                 {tr(q.options[q.answer])} · {tr({ en: 'next question tomorrow', ar: 'السؤال التالي غدًا' })}
               </Txt>

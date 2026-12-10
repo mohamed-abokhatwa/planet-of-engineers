@@ -128,6 +128,15 @@ export interface Api {
   submitSalary(input: SalaryInput): Promise<PostResult<true>>;
 
   deleteAccount(): Promise<void>;
+
+  /** Anonymous usage counts (1.3): no user id is stored with them. */
+  logUsage(rows: UsageRow[], platform: string, version: string): Promise<void>;
+}
+
+export interface UsageRow {
+  e: string;
+  k: string;
+  n: number;
 }
 
 /** UTC day, so everyone on the planet shares the same daily challenge. */

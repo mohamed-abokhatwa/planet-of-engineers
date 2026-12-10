@@ -14,18 +14,30 @@ import { countryName, flag } from '../../lib/countries';
 import { fmtNum } from '../../lib/format';
 import { JOKES, jokeOrder } from '../../data/challenges';
 import { findTool } from '../../tools/defs';
+import { useFavourites } from '../../lib/toolPrefs';
+import { SHOW_COUNTS_FROM, LEADERS_FROM } from '../../lib/growth';
 import { MenuCard } from '../../components/Campus';
 import { NoticeBanner } from '../../components/NoticeBanner';
 import { KeyReminder } from '../../components/Account';
 
-const QUICK = [
-  { id: 'calculator', href: '/calculator' as const, icon: 'calculator-outline' as const, title: { en: 'Calculator', ar: 'الحاسبة' } },
-  { id: 'converter', href: '/converter' as const, icon: 'swap-horizontal-outline' as const, title: { en: 'Units', ar: 'الوحدات' } },
-  ...['concrete', 'beam'].map((id) => {
-    const x = findTool(id)!;
-    return { id, href: `/tool/${id}` as const, icon: x.icon, title: x.title };
-  }),
+type Quick = { id: string; href: string; icon: keyof typeof Ionicons.glyphMap; title: { en: string; ar: string } };
+const FIXED: Quick[] = [
+  { id: 'calculator', href: '/calculator', icon: 'calculator-outline', title: { en: 'Calculator', ar: 'الحاسبة' } },
+  { id: 'converter', href: '/converter', icon: 'swap-horizontal-outline', title: { en: 'Units', ar: 'الوحدات' } },
 ];
+const toolQuick = (id: string): Quick | null => {
+  const x = findTool(id);
+  return x ? { id, href: `/tool/${id}`, icon: x.icon, title: x.title } : null;
+};
+// Shown until the user pins favourites: the most useful tools across disciplines.
+const DEFAULT_TOOLS = ['beam', 'concrete', 'pump', 'vdrop', 'duct', 'pipesize'];
+
+/** Favourites first, then the defaults; eight tiles in two rows. */
+function quickTiles(favs: string[]): Quick[] {
+  const ids = [...favs, ...DEFAULT_TOOLS.filter((d) => !favs.includes(d))];
+  const tools = ids.map(toolQuick).filter((x): x is Quick => !!x);
+  return [...FIXED, ...tools].slice(0, 8);
+}
 
 export default function PlanetScreen() {
   const colors = useColors();
@@ -42,6 +54,11 @@ export default function PlanetScreen() {
   const [jokePos, setJokePos] = useState(0);
   const joke = order[jokePos % order.length];
   const p = prefs.profile;
+  const favs = useFavourites();
+  const quick = quickTiles(favs);
+  // Counts and rankings only appear once they are big enough to mean something.
+  const showCounts = (planet.data?.total ?? 0) >= SHOW_COUNTS_FROM;
+  const ranked = (leaders.data ?? []).filter((r) => r.points > 0);
 
   return (
     <View style={styles.fill}>
@@ -67,7 +84,7 @@ export default function PlanetScreen() {
               <Txt v="small" numberOfLines={1} style={{ fontSize: 12 }}>
                 {t('hello', { name: p.handle })}
               </Txt>
-              {planet.data ? (
+              {showCounts && planet.data ? (
                 <>
                   <Row gap={6} style={{ alignItems: 'baseline' }}>
                     <Txt style={{ fontFamily: fonts.monoSemi, fontSize: 18, lineHeight: 23, color: colors.accent }}>{fmtNum(planet.data.total, 0)}</Txt>
@@ -75,14 +92,21 @@ export default function PlanetScreen() {
                       {t('onPlanet')}
                     </Txt>
                   </Row>
-                  <Txt v="small" numberOfLines={1} style={{ fontSize: 11.5 }}>
+                  <Txt v="small" numberOfLines={2} style={{ fontSize: 11.5 }}>
                     {flag(p.country)} {fmtNum(planet.data.myCountryCount, 0)} · {countryName(p.country, locale)}
                     {'  ·  '}
                     {fmtNum(planet.data.myDisciplineCount, 0)} {t('inDiscipline', { discipline: disc(p.discipline) })}
                   </Txt>
                 </>
               ) : (
-                <Loader />
+                <>
+                  <Txt v="heading" numberOfLines={1} style={{ fontSize: 17 }}>
+                    {t('appName')}
+                  </Txt>
+                  <Txt v="small" numberOfLines={2} style={{ fontSize: 11.5 }}>
+                    {flag(p.country)} {countryName(p.country, locale)} · {disc(p.discipline)}
+                  </Txt>
+                </>
               )}
             </View>
             <Pressable onPress={() => router.navigate('/(tabs)/me')} accessibilityLabel={t('tabMe')} style={{ alignItems: 'center', gap: 4 }}>
@@ -94,44 +118,20 @@ export default function PlanetScreen() {
 
         <NoticeBanner />
 
-        {/* Students first see their campus */}
-        {p.role === 'student' ? (
-          <View style={{ marginTop: space.md }}>
-            <MenuCard icon="school-outline" title={t('campus')} sub={p.universityName ?? t('campusCardBody')} onPress={() => router.navigate('/(tabs)/campus')} />
-          </View>
-        ) : null}
-
         <KeyReminder reputation={me.data?.reputation ?? 0} />
 
-        {/* Daily challenge */}
-        <View style={{ marginTop: space.md }}>
-          {today.data ? <ChallengeCard key={today.data.day} today={today.data} streak={me.data?.streak ?? 0} onAnswered={() => me.reload()} /> : <Loader />}
-        </View>
-
-        {p.role !== 'student' ? (
-          <View style={{ marginTop: space.md }}>
-            <MenuCard
-              icon="school-outline"
-              title={t('campus')}
-              sub={p.mentor && me.data?.askedToMe ? t('askedToMeSub', { n: me.data.askedToMe }) : t('campusCardBody')}
-              badge={p.mentor ? me.data?.askedToMe : undefined}
-              onPress={() => router.navigate('/(tabs)/campus')}
-            />
-          </View>
-        ) : null}
-
-        {/* Quick tools */}
+        {/* Tools first: what people come for */}
         <SectionTitle title={t('quickTools')} action={t('seeAll')} onAction={() => router.navigate('/(tabs)/tools')} />
         <Row gap={space.sm} style={{ flexWrap: 'wrap' }}>
-          {QUICK.map((tool) => (
+          {quick.map((tool) => (
             <PressableScale
               key={tool.id}
-              containerStyle={{ flexBasis: '23%', flexGrow: 1 }}
-              onPress={() => router.push(tool.href)}
+              containerStyle={{ flexBasis: '23%', flexGrow: 1, maxWidth: '25%' }}
+              onPress={() => router.push(tool.href as never)}
               accessibilityLabel={tr(tool.title)}
             >
               <View style={styles.quick}>
-                <Ionicons name={tool.icon} size={22} color={colors.accent} />
+                <Ionicons name={tool.icon} size={22} color={favs.includes(tool.id) ? colors.accent : colors.cyan} />
                 <Txt v="small" center numberOfLines={2} style={{ marginTop: 6, fontSize: 11.5, lineHeight: 16, color: colors.text }}>
                   {tr(tool.title)}
                 </Txt>
@@ -139,45 +139,98 @@ export default function PlanetScreen() {
             </PressableScale>
           ))}
         </Row>
+        {!favs.length ? (
+          <Txt v="small" style={{ marginTop: 6, fontSize: 11.5, color: colors.textFaint }}>
+            {t('favouritesHint')}
+          </Txt>
+        ) : null}
 
-        {/* Latest SOS */}
-        <SectionTitle title={t('latestSos')} action={t('seeAll')} onAction={() => router.navigate('/(tabs)/sos')} />
-        {sos.data ? sos.data.slice(0, 2).map((q) => <QuestionCard key={q.id} q={q} />) : <Loader />}
+        {/* Exam prep */}
+        <View style={{ marginTop: space.md }}>
+          <MenuCard icon="ribbon-outline" title={t('examPrep')} sub={t('examPrepCardSub')} onPress={() => router.push('/practice')} />
+        </View>
 
-        {/* Leaderboard */}
-        <SectionTitle title={t('leaderboard')} action={t('seeAll')} onAction={() => router.push('/leaderboard')} />
-        <Card>
-          {(leaders.data ?? []).slice(0, 3).map((r, i) => (
-            <Row key={r.handle} gap={space.md} style={[styles.leader, i > 0 && styles.leaderBorder]}>
-              <Txt style={{ fontFamily: fonts.monoSemi, fontSize: 16, width: 22, color: i === 0 ? colors.accent : colors.textMuted }}>{i + 1}</Txt>
-              <Avatar handle={r.handle} discipline={r.discipline} size={30} />
-              <Txt numberOfLines={1} style={{ flex: 1, fontFamily: fonts.sansMedium, fontSize: 14, writingDirection: 'ltr' }}>
-                @{r.handle} {flag(r.country)}
-              </Txt>
-              <Txt style={{ fontFamily: fonts.monoSemi, fontSize: 14 }}>
-                {r.points} <Txt v="small" style={{ fontSize: 11 }}>{t('points')}</Txt>
-              </Txt>
-            </Row>
-          ))}
-        </Card>
+        {/* Daily challenge */}
+        <View style={{ marginTop: space.md }}>
+          {today.data ? <ChallengeCard key={today.data.day} today={today.data} streak={me.data?.streak ?? 0} onAnswered={() => me.reload()} /> : <Loader />}
+        </View>
 
-        {/* Where engineers are */}
-        <SectionTitle title={t('topCountries')} />
-        <Card>
-          {(planet.data?.countries ?? []).slice(0, 6).map((c, i, arr) => (
-            <View key={c.country} style={{ marginBottom: i < arr.length - 1 ? 10 : 0 }}>
-              <Row style={{ justifyContent: 'space-between', marginBottom: 4 }}>
-                <Txt style={{ fontSize: 13.5 }}>
-                  {flag(c.country)} {countryName(c.country, locale)}
+        <View style={{ marginTop: space.md }}>
+          <MenuCard
+            icon="school-outline"
+            title={t('campus')}
+            sub={p.role === 'student' ? (p.universityName ?? t('campusCardBody')) : p.mentor && me.data?.askedToMe ? t('askedToMeSub', { n: me.data.askedToMe }) : t('campusCardBody')}
+            badge={p.mentor ? me.data?.askedToMe : undefined}
+            onPress={() => router.navigate('/(tabs)/campus')}
+          />
+        </View>
+
+        {/* Latest SOS, or an invitation to ask the first question */}
+        <SectionTitle title={t('latestSos')} action={sos.data?.length ? t('seeAll') : undefined} onAction={() => router.navigate('/(tabs)/sos')} />
+        {!sos.data ? (
+          <Loader />
+        ) : sos.data.length ? (
+          sos.data.slice(0, 2).map((q) => <QuestionCard key={q.id} q={q} />)
+        ) : (
+          <Card>
+            <Row gap={space.md} style={{ alignItems: 'flex-start' }}>
+              <Ionicons name="help-buoy-outline" size={24} color={colors.accent} />
+              <View style={{ flex: 1 }}>
+                <Txt v="small" style={{ color: colors.text }}>
+                  {t('sosEmptyHome')}
                 </Txt>
-                <Txt v="mono" style={{ fontSize: 12 }}>{fmtNum(c.count, 0)}</Txt>
-              </Row>
-              <View style={styles.barTrack}>
-                <View style={[styles.barFill, { width: `${(c.count / arr[0].count) * 100}%`, alignSelf: rtl ? 'flex-end' : 'flex-start' }]} />
+                <Pressable onPress={() => router.push('/ask')} accessibilityRole="button" style={{ marginTop: space.sm }}>
+                  <Txt v="small" color={colors.accent}>
+                    {t('askNow')} →
+                  </Txt>
+                </Pressable>
               </View>
-            </View>
-          ))}
-        </Card>
+            </Row>
+          </Card>
+        )}
+
+        {/* Leaderboard, once enough people are on it */}
+        {ranked.length >= LEADERS_FROM ? (
+          <>
+            <SectionTitle title={t('leaderboard')} action={t('seeAll')} onAction={() => router.push('/leaderboard')} />
+            <Card>
+              {ranked.slice(0, 3).map((r, i) => (
+                <Row key={r.handle} gap={space.md} style={[styles.leader, i > 0 && styles.leaderBorder]}>
+                  <Txt style={{ fontFamily: fonts.monoSemi, fontSize: 16, width: 22, color: i === 0 ? colors.accent : colors.textMuted }}>{i + 1}</Txt>
+                  <Avatar handle={r.handle} discipline={r.discipline} size={30} />
+                  <Txt numberOfLines={1} style={{ flex: 1, fontFamily: fonts.sansMedium, fontSize: 14, writingDirection: 'ltr' }}>
+                    @{r.handle} {flag(r.country)}
+                  </Txt>
+                  <Txt style={{ fontFamily: fonts.monoSemi, fontSize: 14 }}>
+                    {r.points} <Txt v="small" style={{ fontSize: 11 }}>{t('points')}</Txt>
+                  </Txt>
+                </Row>
+              ))}
+            </Card>
+          </>
+        ) : null}
+
+        {/* Where engineers are, once there are enough of them */}
+        {showCounts ? (
+          <>
+            <SectionTitle title={t('topCountries')} />
+            <Card>
+              {(planet.data?.countries ?? []).slice(0, 6).map((c, i, arr) => (
+                <View key={c.country} style={{ marginBottom: i < arr.length - 1 ? 10 : 0 }}>
+                  <Row style={{ justifyContent: 'space-between', marginBottom: 4 }}>
+                    <Txt style={{ fontSize: 13.5 }}>
+                      {flag(c.country)} {countryName(c.country, locale)}
+                    </Txt>
+                    <Txt v="mono" style={{ fontSize: 12 }}>{fmtNum(c.count, 0)}</Txt>
+                  </Row>
+                  <View style={styles.barTrack}>
+                    <View style={[styles.barFill, { width: `${(c.count / arr[0].count) * 100}%`, alignSelf: rtl ? 'flex-end' : 'flex-start' }]} />
+                  </View>
+                </View>
+              ))}
+            </Card>
+          </>
+        ) : null}
 
         {/* Coffee break */}
         <SectionTitle title={t('coffeeBreak')} />

@@ -2,7 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, Share, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, Share, StyleSheet, View } from 'react-native';
 import { BackHeader } from '../../components/BackHeader';
 import { Chart } from '../../components/Chart';
 import { NumberField } from '../../components/NumberField';
@@ -12,6 +12,10 @@ import { useApp } from '../../lib/store';
 import { fmtNum } from '../../lib/format';
 import { findTool } from '../../tools/defs';
 import { clearInputs, loadInputs, saveInputs, toggleFavourite, useFavourites } from '../../lib/toolPrefs';
+import { CalcReportSheet } from '../../components/CalcReport';
+import { LINKS } from '../../lib/links';
+import { track } from '../../lib/analytics';
+import { noteSuccess } from '../../lib/review';
 
 export default function ToolScreen() {
   const colors = useColors();
@@ -24,8 +28,13 @@ export default function ToolScreen() {
   // Bumped when values are replaced from outside (restore, reset) so the text fields re-read them.
   const [gen, setGen] = useState(0);
   const [copied, setCopied] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const favs = useFavourites();
   const fav = !!tool && favs.includes(tool.id);
+
+  useEffect(() => {
+    if (tool) track('tool', tool.id);
+  }, [tool]);
 
   // Restore the last inputs used on this device.
   useEffect(() => {
@@ -94,7 +103,20 @@ export default function ToolScreen() {
         return `  ${tr(inp.label)}: ${shown}`;
       });
     const rows = result.rows.map((r) => `  ${tr(r.label)}: ${show(r.value, r.digits)}${r.unit ? ` ${show(r.unit)}` : ''}`);
-    return [tr(tool.title), `${t('inputs')}:`, ...inputs, `${t('results')}:`, ...rows, '', t('verifyNote'), '— Planet of Engineers'].join('\n');
+    return [tr(tool.title), `${t('inputs')}:`, ...inputs, `${t('results')}:`, ...rows, '', t('verifyNote'), `— ${t('appName')} · ${t('shareFooter', { url: LINKS.app })}`].join('\n');
+  };
+  /** Rows for the PDF report: the same inputs and results as the screen. */
+  const reportBody = () => {
+    if (!result) return null;
+    const inputs = tool.inputs
+      .filter((inp) => !inp.showIf || inp.showIf(vals))
+      .map((inp) => {
+        const x = vals[inp.key];
+        const value = inp.kind === 'select' ? tr(inp.options.find((o) => o.value === x)?.label ?? { en: String(x), ar: String(x) }) : Number.isFinite(Number(x)) ? `${x}${inp.unit ? ` ${inp.unit}` : ''}` : '—';
+        return { label: tr(inp.label), value };
+      });
+    const results = result.rows.map((r) => ({ label: tr(r.label), value: `${show(r.value, r.digits)}${r.unit ? ` ${show(r.unit)}` : ''}`, highlight: r.highlight, tone: r.tone }));
+    return { title: tr(tool.title), desc: tr(tool.desc), inputs, results, note: result.note ? tr(result.note) : undefined };
   };
   const copy = async () => {
     const text = summary();
@@ -106,7 +128,23 @@ export default function ToolScreen() {
   };
   const share = () => {
     const text = summary();
-    if (text) Share.share({ message: text }).catch(() => {});
+    if (!text) return;
+    track('share', tool.id);
+    Share.share({ message: text })
+      .then((r) => {
+        if (r.action === Share.sharedAction) noteSuccess();
+      })
+      .catch(() => {});
+  };
+  const whatsapp = async () => {
+    const text = summary();
+    if (!text) return;
+    track('share', `wa-${tool.id}`);
+    const q = encodeURIComponent(text);
+    const app = `whatsapp://send?text=${q}`;
+    const ok = await Linking.canOpenURL(app).catch(() => false);
+    Linking.openURL(ok ? app : `https://wa.me/?text=${q}`).catch(() => {});
+    noteSuccess();
   };
 
   return (
@@ -178,6 +216,20 @@ export default function ToolScreen() {
         ) : null}
       </Card>
 
+      {result ? (
+        <Row gap={space.sm} style={{ marginTop: space.sm }}>
+          <Pressable onPress={() => setReportOpen(true)} style={[styles.action, { flex: 1.2, flexDirection: rtl ? 'row-reverse' : 'row' }]} accessibilityRole="button" accessibilityLabel={t('pdfReport')}>
+            <Ionicons name="document-text-outline" size={17} color={colors.accent} />
+            <Txt style={{ fontSize: 13.5, color: colors.text }}>{t('pdfReport')}</Txt>
+          </Pressable>
+          <Pressable onPress={whatsapp} style={[styles.action, { flex: 1, flexDirection: rtl ? 'row-reverse' : 'row' }]} accessibilityRole="button" accessibilityLabel={t('sendWhatsapp')}>
+            <Ionicons name="logo-whatsapp" size={17} color={colors.good} />
+            <Txt numberOfLines={1} style={{ fontSize: 13.5, color: colors.text, flexShrink: 1 }}>{t('sendWhatsapp')}</Txt>
+          </Pressable>
+        </Row>
+      ) : null}
+      <CalcReportSheet visible={reportOpen} onClose={() => setReportOpen(false)} toolId={tool.id} body={reportBody} />
+
       {charts.map((c, i) => (
         <Chart key={`${tool.id}-${i}`} def={c} />
       ))}
@@ -223,5 +275,6 @@ const useStyles = makeStyles((colors) => ({
   row: { paddingVertical: 8, justifyContent: 'space-between' },
   rowBorder: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   wrap: { flexWrap: 'wrap', gap: 8 },
+  action: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 44, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.lineStrong, backgroundColor: colors.surface, paddingHorizontal: 10 },
   iconBtn: { width: 40, height: 40, borderRadius: 12, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
 }));
