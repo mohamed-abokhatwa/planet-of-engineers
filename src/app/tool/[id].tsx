@@ -13,7 +13,7 @@ import { fmtNum } from '../../lib/format';
 import { findTool } from '../../tools/defs';
 import { clearInputs, loadInputs, saveInputs, toggleFavourite, useFavourites } from '../../lib/toolPrefs';
 import { CalcReportSheet } from '../../components/CalcReport';
-import { LINKS } from '../../lib/links';
+import { toolLink } from '../../lib/links';
 import { track } from '../../lib/analytics';
 import { noteSuccess } from '../../lib/review';
 
@@ -103,7 +103,7 @@ export default function ToolScreen() {
         return `  ${tr(inp.label)}: ${shown}`;
       });
     const rows = result.rows.map((r) => `  ${tr(r.label)}: ${show(r.value, r.digits)}${r.unit ? ` ${show(r.unit)}` : ''}`);
-    return [tr(tool.title), `${t('inputs')}:`, ...inputs, `${t('results')}:`, ...rows, '', t('verifyNote'), `— ${t('appName')} · ${t('shareFooter', { url: LINKS.app })}`].join('\n');
+    return [tr(tool.title), `${t('inputs')}:`, ...inputs, `${t('results')}:`, ...rows, '', t('verifyNote'), `— ${t('appName')} · ${t('shareFooter', { url: toolLink(tool.id) })}`].join('\n');
   };
   /** Rows for the PDF report: the same inputs and results as the screen. */
   const reportBody = () => {

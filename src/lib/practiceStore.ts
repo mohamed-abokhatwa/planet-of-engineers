@@ -45,3 +45,11 @@ export async function saveExam(r: ExamRecord) {
   const h = await loadHistory();
   await AsyncStorage.setItem(HISTORY, JSON.stringify([r, ...h].slice(0, 30))).catch(() => {});
 }
+
+// best daily-question streak (1.4 badges): the server only knows the current streak
+const BEST = 'poe.beststreak.v1';
+export async function loadBestStreak(current: number) {
+  const best = Math.max(current, Number(await AsyncStorage.getItem(BEST).catch(() => null)) || 0);
+  if (best === current && current > 0) await AsyncStorage.setItem(BEST, String(best)).catch(() => {});
+  return best;
+}

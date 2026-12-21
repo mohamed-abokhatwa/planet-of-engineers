@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { Api, ClaimResult, OwnerDashboard, Profile } from './api';
+import type { Api, ClaimResult, InviteClaim, InviteInfo, OwnerDashboard, Profile } from './api';
 import { MIN_SALARY_COUNT, percentile, utcDay, weekStart } from './api';
 import { AUTHORS, DEMO_LEADERS, DEMO_PLANET, SEED_ANSWERS, SEED_QUESTIONS, demoSalaries } from './seed';
 import { CHALLENGES2, challengeIndexIn } from './challenges';
@@ -35,6 +35,7 @@ interface State {
   opportunities: Opportunity[];
   modLog: ModLogEntry[];
   staff: StaffMember[];
+  invitedBy?: string | null;
 }
 
 const empty = (): State => ({
@@ -537,6 +538,22 @@ export class DemoApi implements Api {
       platforms: [{ k: 'android', n: 1020 }, { k: 'ios', n: 520 }],
       daily,
     };
+  }
+
+  async myInvites(): Promise<InviteInfo> {
+    await this.load();
+    return { count: 0, invited_by: this.s.invitedBy ?? null, can_claim: !this.s.invitedBy };
+  }
+
+  async claimInvite(handle: string): Promise<InviteClaim> {
+    await this.load();
+    const h = handle.trim().replace(/^@+/, '');
+    if (this.s.invitedBy) return 'already';
+    if (!isValidHandle(h)) return 'not_found';
+    if (this.s.profile && h.toLowerCase() === this.s.profile.handle.toLowerCase()) return 'self';
+    this.s.invitedBy = h;
+    this.save();
+    return 'ok';
   }
 
   async logUsage() {

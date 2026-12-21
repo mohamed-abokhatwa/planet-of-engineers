@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#08130F">
+<title>Planet of Engineers · كوكب المهندسين</title>
+<meta name="description" content="Free engineering calculators, PDF reports, mock exams and engineers from every country.">
+<meta property="og:title" content="Planet of Engineers · كوكب المهندسين">
+<meta property="og:description" content="Free engineering calculators, PDF reports, mock exams and engineers from every country.">
+<meta property="og:image" content="https://abokhatwa.com/planet-of-engineers/icon.png">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Sans+Arabic:wght@400;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+  :root { --bg:#08130F; --surface:#0F201A; --line:rgba(214,186,124,.18); --accent:#D6BA7C; --cyan:#9CC9A4; --text:#EDE6D6; --muted:#A4B0A6; }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); color-scheme: dark; }
+  body { margin:0; color: var(--text); font: 16px/1.7 "IBM Plex Sans", system-ui, sans-serif;
+    background-color: var(--bg);
+    background-attachment: fixed;
+    background-image: linear-gradient(rgba(214,186,124,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(214,186,124,.06) 1px, transparent 1px),
+      linear-gradient(rgba(214,186,124,.03) 1px, transparent 1px), linear-gradient(90deg, rgba(214,186,124,.03) 1px, transparent 1px);
+    background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+    padding: 40px max(16px, env(safe-area-inset-right)) 64px max(16px, env(safe-area-inset-left)); }
+  main { max-width: 740px; margin: 0 auto; }
+  .brand { display:flex; align-items:center; gap:14px; margin-bottom: 28px; text-decoration:none; color: var(--text); }
+  .brand img { width:52px; height:52px; border-radius:12px; border:1px solid var(--line); }
+  .brand span { font: 600 13px/1.3 "IBM Plex Mono", monospace; letter-spacing: 2px; color: var(--cyan); }
+  h1 { font: 700 clamp(28px,6vw,40px)/1.15 "IBM Plex Sans", sans-serif; margin: 0 0 8px; text-wrap: balance; }
+  h2 { font: 600 22px/1.3 "IBM Plex Sans", sans-serif; margin: 36px 0 8px; padding-top: 20px; border-top: 1px solid var(--line); }
+  a { color: var(--accent); }
+  strong { color: #F6F1E4; }
+  ::selection { background: rgba(214,186,124,.35); }
+  table { width:100%; border-collapse: collapse; font-size: 14px; display:block; overflow-x:auto; }
+  th, td { text-align:left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--cyan); font: 500 12px/1.4 "IBM Plex Mono", monospace; letter-spacing: 1px; text-transform: uppercase; }
+  hr { border:0; border-top:1px solid var(--line); margin: 40px 0; }
+  .rtl { direction: rtl; text-align: right; font-family: "IBM Plex Sans Arabic", sans-serif; }
+  footer { margin-top: 48px; color: var(--muted); font-size: 13px; }
+  .stores { display:flex; gap:12px; flex-wrap:wrap; margin: 22px 0 6px; }
+  .stores a { display:inline-flex; flex-direction:column; justify-content:center; min-width: 190px; padding: 10px 18px; border:1px solid var(--accent); border-radius: 10px; text-decoration:none; color: var(--text); background: var(--surface); line-height:1.25; }
+  .stores a small { font: 500 11px/1.3 "IBM Plex Mono", monospace; letter-spacing: 1px; color: var(--muted); text-transform: uppercase; }
+  .stores a b { font-size: 18px; font-weight: 600; }
+  .stores a:hover, .stores a:focus-visible { background: rgba(214,186,124,.12); }
+</style>
+<style>
+  .open { display:inline-block; margin: 18px 0 4px; padding: 14px 26px; border-radius: 12px; background: var(--accent); color: #08130F; font-weight: 700; text-decoration: none; font-size: 18px; }
+  .card { border:1px solid var(--line); background: var(--surface); border-radius: 14px; padding: 18px 20px; margin: 8px 0 18px; }
+  .muted { color: var(--muted); font-size: 14px; }
+  code { font: 500 15px "IBM Plex Mono", monospace; color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+<a class="brand" href="./"><img src="icon.png" alt=""><span>PLANET OF ENGINEERS<br>كوكب المهندسين</span></a>
+<div id="who" class="card" hidden>
+  <h1 style="font-size:26px"><span id="whoEn"></span></h1>
+  <p class="rtl" id="whoAr"></p>
+  <p class="muted">After installing, open <b>Me → Invite friends → Who invited you?</b> and enter <code id="code"></code>.</p>
+  <p class="muted rtl">بعد التثبيت افتح <b>أنا ← ادعُ أصدقاءك ← من دعاك؟</b> واكتب <code id="code2"></code>.</p>
+</div>
+<div id="tool" class="card" hidden>
+  <p class="muted" style="margin:0">A calculator was shared with you · حاسبة تمت مشاركتها معك</p>
+  <h1 style="font-size:26px" id="toolEn"></h1>
+  <p class="rtl" id="toolAr" style="margin:0"></p>
+  <a class="open" id="openBtn" href="#">Open in the app · افتح في التطبيق</a>
+  <p class="muted">Nothing happens? Install the free app first. · لم يفتح؟ ثبّت التطبيق المجاني أولًا.</p>
+</div>
+<h1 style="font-size:24px">Free engineering calculators, PDF reports, mock exams and engineers from every country.</h1>
+<p class="rtl">حاسبات هندسية مجانية، تقارير PDF، اختبارات تجريبية، ومهندسون من كل الدول.</p>
+<div class="stores">
+  <a href="https://apps.apple.com/app/id6831519575"><small>Download on the</small><b>App Store</b></a>
+  <a href="https://play.google.com/store/apps/details?id=com.abokhatwa.planetofengineers"><small>Get it on</small><b>Google Play</b></a>
+</div>
+<footer><a href="./">abokhatwa.com/planet-of-engineers</a></footer>
+</main>
+<script>
+(function () {
+  var TOOLS = {"beam":["Beam: moment, shear & deflection","الكمرة: العزم والقص والترخيم"],"buckling":["Column buckling (Euler)","انبعاج الأعمدة (أويلر)"],"section":["Section properties","خواص المقاطع"],"rebarspacing":["Rebar spacing for As","تباعد الحديد لمساحة مطلوبة"],"mohr":["Mohr's circle (plane stress)","دائرة مور (إجهاد مستوٍ)"],"rcbeam":["RC beam: steel for a moment","كمرة خرسانية: حديد العزم"],"footing":["Isolated footing size & soil pressure","مقاس القاعدة المنفصلة وضغط التربة"],"concrete":["Concrete & materials","الخرسانة والمواد"],"rebar":["Rebar weight","وزن حديد التسليح"],"masonry":["Blocks & bricks","البلوك والطوب"],"tiles":["Tiles","البلاط"],"plaster":["Plaster & screed","المحارة والتسوية"],"paint":["Paint","الدهانات"],"earthwork":["Excavation & trucks","الحفر وعدد النقلات"],"steelweight":["Steel weight","وزن الحديد"],"tank":["Tank volume","سعة الخزانات"],"stairs":["Stairs","السلالم"],"power":["Power & current","القدرة والتيار"],"vdrop":["Voltage drop & cable size","هبوط الجهد ومقطع الكابل"],"ohm":["Ohm's law","قانون أوم"],"resistors":["Resistors in series / parallel","المقاومات على التوالي / التوازي"],"pf":["Power factor correction","تحسين معامل القدرة"],"motor":["Motor current","تيار المحرك"],"energy":["Energy cost","تكلفة الطاقة"],"transformer":["Transformer size & fault level","قدرة المحول ومستوى القصر"],"lighting":["Lighting (lumen method)","الإنارة (طريقة اللومن)"],"ups":["Battery / UPS backup time","زمن التشغيل بالبطاريات / UPS"],"solar":["Solar PV sizing","تصميم الطاقة الشمسية"],"pipe":["Pipe pressure drop","فاقد الضغط في المواسير"],"pump":["Pump power","قدرة المضخة"],"cooling":["Cooling load estimate","تقدير حمل التبريد"],"duct":["Duct sizing","تصميم مجاري الهواء"],"pipesize":["Pipe sizing by velocity","تحديد قطر الماسورة بالسرعة"],"heat":["Heat transfer: water or air","الحمل الحراري: مياه أو هواء"],"drive":["Pulleys & gears","البكرات والتروس"],"bolt":["Bolt tightening torque","عزم ربط المسامير"],"hydrostatic":["Hydrostatic pressure","الضغط الهيدروستاتيكي"],"filltime":["Tank fill / drain time","زمن ملء / تفريغ الخزان"],"expansion":["Thermal expansion","التمدد الحراري"],"pumpcurve":["Pump & system curve: operating point","منحنى المضخة والشبكة: نقطة التشغيل"],"moody":["Friction factor (Moody chart)","معامل الاحتكاك (مخطط مودي)"],"psychro":["Psychrometrics (moist air)","السيكرومتري (الهواء الرطب)"],"vibration":["Vibration isolation (spring mounts)","عزل الاهتزاز (قواعد زنبركية)"],"hammer":["Water hammer (surge pressure)","الطرق المائي (ضغط الموجة)"],"dilution":["Dilution C₁V₁ = C₂V₂","التخفيف C₁V₁ = C₂V₂"],"gas":["Ideal gas","الغاز المثالي"],"bearing":["Distance & bearing","المسافة والانحراف"],"height":["Height by angle","الارتفاع بالزاوية"],"dms":["Angle: decimal ⇄ DMS","الزوايا: عشري ⇄ درجات ودقائق وثوانٍ"],"wallu":["Wall U-value & temperature profile","قيمة U للحائط ومنحنى الحرارة"],"sunpath":["Sun path & solar angles","مسار الشمس والزوايا الشمسية"],"npv":["NPV, IRR & payback","صافي القيمة الحالية والعائد الداخلي والاسترداد"],"evm":["Earned value (CPI, SPI, EAC)","القيمة المكتسبة (CPI و SPI و EAC)"],"slope":["Slope & gradient","الميول والانحدار"],"area":["Area of shapes","مساحات الأشكال"],"interp":["Linear interpolation","الاستيفاء الخطي"],"quadratic":["Quadratic equation","المعادلة التربيعية"],"triangle":["Right triangle","المثلث القائم"],"percent":["Percentages","النسب المئوية"]};
+  var q = new URLSearchParams(location.search);
+  var u = (q.get('u') || '').replace(/[^A-Za-z0-9_.]/g, '').slice(0, 20);
+  var t = (q.get('tool') || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 40);
+  function txt(id, s) { document.getElementById(id).textContent = s; }
+  if (u) {
+    document.getElementById('who').hidden = false;
+    txt('whoEn', '@' + u + ' invited you to Planet of Engineers');
+    txt('whoAr', '@' + u + ' يدعوك إلى كوكب المهندسين');
+    txt('code', '@' + u); txt('code2', '@' + u);
+  }
+  if (t && TOOLS[t]) {
+    document.getElementById('tool').hidden = false;
+    txt('toolEn', TOOLS[t][0]); txt('toolAr', TOOLS[t][1]);
+    var app = 'planetofengineers://tool/' + t;
+    var a = document.getElementById('openBtn');
+    if (/android/i.test(navigator.userAgent)) {
+      a.href = 'intent://tool/' + t + '#Intent;scheme=planetofengineers;package=com.abokhatwa.planetofengineers;S.browser_fallback_url=' +
+        encodeURIComponent('https://play.google.com/store/apps/details?id=com.abokhatwa.planetofengineers') + ';end';
+    } else {
+      a.href = app;
+    }
+  }
+})();
+</script>
+</body>
+</html>

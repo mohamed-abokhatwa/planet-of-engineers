@@ -108,6 +108,15 @@ export default function MockExam() {
           </Txt>
         </Card>
 
+        {result.pct >= 70 ? (
+          <Button
+            label={tr({ en: 'Share my certificate', ar: 'شارك شهادتي' })}
+            icon={<Ionicons name="ribbon-outline" size={18} color={colors.onAccent} />}
+            onPress={() => router.push({ pathname: '/certificate', params: { pct: String(result.pct), c: String(result.correct), n: String(result.total) } })}
+            style={{ marginTop: space.md }}
+          />
+        ) : null}
+
         <SectionTitle title={t('resultsByTopic')} />
         <Card>
           {topics.map((x, k) => {

@@ -263,3 +263,25 @@ ID, device ID, inputs or text). Declare it:
   Required (users can't turn it off) · Purpose: **Analytics** · Not linked to identity.
 - **Apple → App Privacy:** Usage Data → **Product Interaction** · Used for **Analytics** · **Not linked** to the user ·
   Not used for tracking.
+
+## 1.4.0 release notes (21 Dec 2026)
+
+EN:
+- New: Badges for streaks, exams, answers and invites
+- New: Invite friends, see how many joined through you
+- New: Share a practice certificate after a mock exam (70%+)
+- Shared calculators now open straight in the app
+- Your engineer card shows your badges
+- Weekly mock exam reminder (Fridays)
+- Text fits on large text sizes everywhere
+- Open another account with its recovery key
+
+AR:
+- جديد: أوسمة للأيام المتتالية والاختبارات والإجابات والدعوات
+- جديد: ادعُ أصدقاءك وشاهد عدد من انضموا عن طريقك
+- جديد: شارك شهادة تدريب بعد الاختبار التجريبي (70% فأكثر)
+- الحاسبات التي تشاركها تفتح مباشرة في التطبيق
+- بطاقتك الهندسية تعرض أوسمتك
+- تذكير أسبوعي بالاختبار التجريبي (الجمعة)
+- النصوص تظهر كاملة مع أحجام الخط الكبيرة
+- فتح حساب آخر بمفتاح الاسترجاع

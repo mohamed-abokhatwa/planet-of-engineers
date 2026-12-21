@@ -132,9 +132,20 @@ export interface Api {
   /** App progress for the owner (1.3.1): totals only. */
   ownerDashboard(): Promise<OwnerDashboard | null>;
 
+  /** Invite friends (1.4): null when the database is older. */
+  myInvites(): Promise<InviteInfo | null>;
+  claimInvite(handle: string): Promise<InviteClaim>;
+
   /** Anonymous usage counts (1.3): no user id is stored with them. */
   logUsage(rows: UsageRow[], platform: string, version: string): Promise<void>;
 }
+
+export interface InviteInfo {
+  count: number;
+  invited_by: string | null;
+  can_claim: boolean;
+}
+export type InviteClaim = 'ok' | 'already' | 'not_found' | 'self' | 'too_old' | 'no_profile' | 'unavailable';
 
 export interface OwnerDashboard {
   generated_at: string;

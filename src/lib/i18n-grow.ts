@@ -23,7 +23,7 @@ export const growEn = {
   reportFooter: 'Calculated with Planet of Engineers, free engineering tools',
   reportFailed: 'Could not create the PDF. Please try again.',
   sendWhatsapp: 'WhatsApp',
-  shareFooter: 'Free engineering tools: {url}',
+  shareFooter: 'Open this calculator (free): {url}',
 
   // exam prep
   examPrepSub: 'Fundamentals tested in engineering licensing exams around the world, in English and Arabic.',
@@ -112,7 +112,7 @@ export const growAr: Record<keyof typeof growEn, string> = {
   reportFooter: 'حُسب باستخدام كوكب المهندسين، أدوات هندسية مجانية',
   reportFailed: 'تعذر إنشاء ملف PDF. حاول مرة أخرى.',
   sendWhatsapp: 'واتساب',
-  shareFooter: 'أدوات هندسية مجانية: {url}',
+  shareFooter: 'افتح هذه الحاسبة مجانًا: {url}',
 
   examPrepSub: 'أساسيات الهندسة التي تُختبر في اختبارات مزاولة المهنة حول العالم، بالعربية والإنجليزية.',
   byTopic: 'تمارين حسب المادة',

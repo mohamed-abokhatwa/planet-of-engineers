@@ -25,4 +25,11 @@ export async function scheduleChallengeReminder(locale: Locale, on: boolean) {
     content: { title: `⚡ ${s.dailyChallenge}`, body: s.slogan },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: 9, minute: 0, ...(Platform.OS === 'android' ? { channelId: 'daily' } : {}) },
   });
+  // 1.4: once a week (Friday morning), a nudge to try a mock exam
+  await Notifications.scheduleNotificationAsync({
+    content: locale === 'ar'
+      ? { title: '📝 اختبار تجريبي', body: 'خصص 30 دقيقة اليوم لاختبار تجريبي واعرف نقاط ضعفك.' }
+      : { title: '📝 Mock exam', body: 'Take 30 minutes today for a mock exam and find your weak topics.' },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.WEEKLY, weekday: 6, hour: 10, minute: 0, ...(Platform.OS === 'android' ? { channelId: 'daily' } : {}) },
+  });
 }

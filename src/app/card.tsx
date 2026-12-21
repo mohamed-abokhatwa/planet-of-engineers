@@ -10,7 +10,11 @@ import { BlueprintGrid, Button, Row, Screen, Txt, haptic } from '../components/u
 import { fonts, radius, space, useColors, makeStyles } from '../theme';
 import { useApp, useLoad } from '../lib/store';
 import { levelFor } from '../lib/i18n';
+import { track } from '../lib/analytics';
 import { countryName, flag } from '../lib/countries';
+import { useBadges } from '../lib/useBadges';
+import { SITE } from '../lib/links';
+import { router } from 'expo-router';
 
 /** Decorative "barcode" derived from the username, so every card looks unique. */
 function bars(handle: string) {
@@ -22,7 +26,8 @@ function bars(handle: string) {
 export default function CardScreen() {
   const colors = useColors();
   const styles = useStyles();
-  const { t, prefs, locale, disc, roleName } = useApp();
+  const { t, tr, prefs, locale, disc, roleName } = useApp();
+  const badges = useBadges();
   const stats = useLoad((a) => a.meStats());
   const ref = useRef<ComponentRef<typeof View>>(null);
   const [busy, setBusy] = useState(false);
@@ -31,6 +36,7 @@ export default function CardScreen() {
   const accent = useDiscColors()[p.discipline];
 
   const share = async () => {
+    track('share', 'card');
     if (!ref.current) return;
     setBusy(true);
     try {
@@ -84,6 +90,16 @@ export default function CardScreen() {
           ))}
         </Row>
 
+        {badges.earned.length ? (
+          <View style={{ marginTop: space.md, flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {badges.earned.slice(0, 8).map((b) => (
+              <View key={b.id} style={styles.badge} accessibilityLabel={tr(b.title)}>
+                <Ionicons name={b.icon as never} size={15} color={colors.onAccent} />
+              </View>
+            ))}
+          </View>
+        ) : null}
+
         <Row style={{ marginTop: space.lg, justifyContent: 'space-between', alignItems: 'flex-end', flexDirection: 'row' }}>
           <Txt style={{ fontFamily: fonts.arabicMedium, fontSize: 12.5, color: colors.accent, flex: 1, textAlign: 'left' }}>الدنيا عبارة عن مهندسين وشوية ناس تانيين</Txt>
           <Row gap={1.5} style={{ flexDirection: 'row', alignItems: 'flex-end', height: 28 }}>
@@ -92,11 +108,19 @@ export default function CardScreen() {
             ))}
           </Row>
         </Row>
+        <Txt style={{ fontFamily: fonts.mono, fontSize: 10, color: colors.textFaint, marginTop: space.sm, textAlign: 'left' }}>{SITE.replace('https://', '')}</Txt>
       </View>
 
       {Platform.OS !== 'web' ? (
         <Button label={t('share')} icon={<Ionicons name="share-outline" size={18} color={colors.onAccent} />} onPress={share} loading={busy} style={{ marginTop: space.lg }} />
       ) : null}
+      <Button
+        label={tr({ en: 'Invite friends', ar: 'ادعُ أصدقاءك' })}
+        variant="outline"
+        icon={<Ionicons name="person-add-outline" size={18} color={colors.accent} />}
+        onPress={() => router.push('/invite')}
+        style={{ marginTop: space.sm }}
+      />
     </Screen>
   );
 }
@@ -111,4 +135,5 @@ const useStyles = makeStyles((colors) => ({
     overflow: 'hidden',
   },
   stripe: { position: 'absolute', top: 0, left: 0, right: 0, height: 4 },
+  badge: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },
 }));

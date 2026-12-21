@@ -6,6 +6,10 @@ import { reportFileName, reportHtml, esc, type ReportData } from '../src/lib/rep
 import { cleanKey, screenKey, shouldAsk, trend, SHOW_COUNTS_FROM, LEADERS_FROM } from '../src/lib/growth';
 import { strings } from '../src/lib/i18n';
 import { DISCIPLINES } from '../src/lib/types';
+import { BADGES, badgeProgress, earnedBadges } from '../src/lib/badges';
+import { inviteLink, toolLink } from '../src/lib/links';
+import { TOOLS } from '../src/tools/defs';
+import { readFileSync } from 'node:fs';
 
 let passed = 0;
 let failed = 0;
@@ -112,6 +116,27 @@ expect('small change is flat', trend(102, 100).dir === 'flat');
 expect('first week is new', trend(5, 0).pct === null && trend(5, 0).dir === 'up' && trend(0, 0).dir === 'flat');
 for (const k of ['dashTitle', 'dashTotal', 'dashNewWeek', 'dashVsLastWeek'] as const) expect(`${k} in both languages`, !!strings.en[k] && /[؀-ۿ]/.test(strings.ar[k]));
 expect('salary header has no plural mistake', !strings.en.basedOn.includes('{n} engineers'));
+
+// ── 1.4: badges, invites, share links ──
+const b0 = { stats: null, bestStreak: 0, exams: [], invites: 0 };
+expect('no badges at start', earnedBadges(b0).length === 0);
+expect('badge ids unique', new Set(BADGES.map((b) => b.id)).size === BADGES.length);
+expect('badges in both languages', BADGES.every((b) => /[؀-ۿ]/.test(b.title.ar) && /[؀-ۿ]/.test(b.how.ar) && b.title.en && b.how.en));
+const ids = (x: Parameters<typeof earnedBadges>[0]) => earnedBadges(x).map((b) => b.id).sort().join(',');
+expect('streak badges from the best streak', ids({ ...b0, bestStreak: 8 }) === 'streak3,streak7');
+expect('current streak counts too', ids({ ...b0, stats: { questions: 0, answers: 0, accepted: 0, streak: 3, challengesCorrect: 0 } }) === 'streak3');
+expect('exam pass at 70%', ids({ ...b0, exams: [{ total: 10, correct: 7 }] }) === 'examPass');
+expect('69% is not a pass', ids({ ...b0, exams: [{ total: 100, correct: 69 }] }) === '');
+expect('ace needs 20+ questions', ids({ ...b0, exams: [{ total: 10, correct: 10 }] }) === 'examPass' && ids({ ...b0, exams: [{ total: 20, correct: 18 }] }) === 'examAce,examPass');
+expect('invite badges 1/3/10', ids({ ...b0, invites: 3 }) === 'invite1,invite3' && ids({ ...b0, invites: 10 }).split(',').length === 3);
+expect('community badges', ids({ ...b0, stats: { questions: 1, answers: 2, accepted: 1, streak: 0, challengesCorrect: 30 } }) === 'accepted,challenge30,firstAnswer,firstQuestion');
+expect('progress numbers', badgeProgress({ ...b0, invites: 2 }).invite10 === 2);
+expect('tool link', toolLink('beam') === 'https://abokhatwa.com/planet-of-engineers/open.html?tool=beam');
+expect('invite link', inviteLink('Mo_1') === 'https://abokhatwa.com/planet-of-engineers/open.html?u=Mo_1');
+const openPage = readFileSync(new URL('../docs/open.html', import.meta.url), 'utf8');
+const pageTools = JSON.parse(openPage.match(/var TOOLS = (\{.*?\});/)![1]) as Record<string, [string, string]>;
+expect('web page knows every tool', TOOLS.every((t) => pageTools[t.id]?.[0] === t.title.en), TOOLS.filter((t) => !pageTools[t.id]).map((t) => t.id).join(','));
+expect('web page cleans the username', openPage.includes("replace(/[^A-Za-z0-9_.]/g, '')") && openPage.includes('textContent'));
 
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

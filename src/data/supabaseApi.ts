@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
-import type { Api, ClaimResult, OwnerDashboard, Profile, UsageRow } from './api';
+import type { Api, ClaimResult, InviteClaim, InviteInfo, OwnerDashboard, Profile, UsageRow } from './api';
 import { sessionStorage } from '../lib/sessionStorage';
 import { modErrorOf, utcDay } from './api';
 import { checkPostText } from '../lib/moderation';
@@ -435,6 +435,9 @@ export class SupabaseApi implements Api {
 
   /** null when the database has no dashboard yet (older database) */
   ownerDashboard = () => this.rpcOr<OwnerDashboard | null>('owner_dashboard', undefined, () => null);
+
+  myInvites = () => this.rpcOr<InviteInfo | null>('my_invites', undefined, () => null);
+  claimInvite = (handle: string) => this.rpcOr<InviteClaim>('claim_invite', { p_handle: handle }, () => 'unavailable');
 
   async logUsage(rows: UsageRow[], platform: string, version: string) {
     // an older database without the function just drops the counts

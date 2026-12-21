@@ -15,6 +15,8 @@ import { LINKS, SUPPORT_EMAIL } from '../../lib/links';
 import { MenuCard } from '../../components/Campus';
 import { MyPhoto, RecoveryCard, RestoreSheet } from '../../components/Account';
 import Constants from 'expo-constants';
+import { useBadges } from '../../lib/useBadges';
+import { BADGES } from '../../lib/badges';
 
 const THEMES: { mode: ThemeMode; icon: keyof typeof Ionicons.glyphMap; label: { en: string; ar: string } }[] = [
   { mode: 'dark', icon: 'moon-outline', label: { en: 'Dark', ar: 'داكن' } },
@@ -29,6 +31,7 @@ export default function MeScreen() {
   const { t, tr, rtl, prefs, setPrefs, setProfile, locale, disc, roleName, reset, api } = useApp();
   const stats = useLoad((a) => a.meStats());
   const staff = useLoad((a) => a.myStaff().catch(() => null));
+  const badges = useBadges();
   const [confirm, setConfirm] = useState(false);
   const [restoreOpen, setRestoreOpen] = useState(false);
   const p = prefs.profile;
@@ -102,7 +105,26 @@ export default function MeScreen() {
         variant="outline"
         icon={<Ionicons name="id-card-outline" size={18} color={colors.accent} />}
         onPress={() => router.push('/card')}
-        style={{ marginTop: space.md }}
+        style={{ marginTop: space.md, marginBottom: space.sm }}
+      />
+
+      <MenuCard
+        icon="ribbon-outline"
+        title={tr({ en: 'Badges', ar: 'الأوسمة' })}
+        sub={badges.progress ? tr({ en: `${badges.earned.length} of ${BADGES.length} earned`, ar: `حصلت على ${badges.earned.length} من ${BADGES.length}` }) : undefined}
+        onPress={() => router.push('/badges')}
+        tint={colors.accent}
+      />
+      <MenuCard
+        icon="person-add-outline"
+        title={tr({ en: 'Invite friends', ar: 'ادعُ أصدقاءك' })}
+        sub={
+          badges.data?.invites?.can_claim
+            ? tr({ en: 'Invite colleagues · Who invited you?', ar: 'ادعُ زملاءك · من دعاك؟' })
+            : tr({ en: `${badges.data?.invites?.count ?? 0} joined through you`, ar: `${badges.data?.invites?.count ?? 0} انضموا عن طريقك` })
+        }
+        onPress={() => router.push('/invite')}
+        tint={colors.cyan}
       />
 
       <Txt v="label" style={{ marginTop: space.xl, marginBottom: space.sm }}>

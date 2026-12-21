@@ -78,6 +78,9 @@ function Root() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="tool/[id]" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="converter" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="badges" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="invite" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="certificate" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="calculator" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="reference" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="question/[id]" options={{ animation: 'slide_from_right' }} />

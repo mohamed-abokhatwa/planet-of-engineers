@@ -539,4 +539,40 @@ do $$ declare d jsonb := owner_dashboard(); begin
 end $$;
 reset role;
 
+-- ── 1.4.0: invites ──
+update profiles set created_at = now() - interval '40 days' where handle = 'StudSami';
+select set_config('request.jwt.claim.sub', 'aaaaaaaa-0000-0000-0000-0000000000ff', false); set role authenticated;
+do $$ begin
+  assert (my_invites()->>'can_claim')::boolean, 'a new user can say who invited them';
+  assert claim_invite('nobody_here') = 'not_found', 'unknown username';
+  assert claim_invite('@outsiderx') = 'self', 'cannot invite yourself';
+  assert claim_invite(' @ownermo ') = 'ok', 'claim by username, any case, with @';
+  assert claim_invite('MentorEli') = 'already', 'only once';
+  assert my_invites()->>'invited_by' = 'OwnerMo', 'shows who invited me';
+  assert not (my_invites()->>'can_claim')::boolean, 'cannot claim again';
+  perform must_fail('select * from invites', 'permission denied', 'users cannot read the invites table');
+  perform must_fail($q$insert into invites (invitee, inviter) values ('aaaaaaaa-0000-0000-0000-000000000003', auth.uid())$q$, 'permission denied', 'users cannot add invites directly');
+  perform ok('invites: claim once by username, no self-invite, table not readable');
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', 'aaaaaaaa-0000-0000-0000-000000000002', false); set role authenticated;
+do $$ begin
+  assert claim_invite('OwnerMo') = 'too_old', 'only within 30 days of joining';
+  assert not (my_invites()->>'can_claim')::boolean, 'old accounts cannot claim';
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', 'aaaaaaaa-0000-0000-0000-000000000003', false); set role authenticated;
+select claim_invite('OwnerMo');
+reset role;
+select set_config('request.jwt.claim.sub', 'aaaaaaaa-0000-0000-0000-00000000000a', false); set role authenticated;
+do $$ begin
+  assert (my_invites()->>'count')::int = 2, 'inviter sees two friends joined';
+  assert my_invites()->>'invited_by' is null, 'nobody invited the owner';
+  perform ok('invites: inviter count, 30-day limit');
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', '', false); set role anon;
+select must_fail($q$select claim_invite('OwnerMo')$q$, 'permission denied', 'anon cannot claim');
+reset role;
+
 select 'TOTAL PASSED: ' || n from public._t;
