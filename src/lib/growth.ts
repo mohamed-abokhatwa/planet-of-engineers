@@ -26,3 +26,11 @@ const DAY = 864e5;
 export function shouldAsk(s: ReviewState, now: number) {
   return s.wins >= 3 && now - s.first >= 2 * DAY && now - s.asked >= 120 * DAY;
 }
+
+// ── owner dashboard ──
+/** This week vs last week: direction and percent change (null when last week was 0). Changes under 5% count as flat. */
+export function trend(now: number, before: number): { dir: 'up' | 'down' | 'flat'; pct: number | null } {
+  if (before <= 0) return { dir: now > 0 ? 'up' : 'flat', pct: null };
+  const pct = Math.round(((now - before) / before) * 100);
+  return { dir: pct >= 5 ? 'up' : pct <= -5 ? 'down' : 'flat', pct };
+}

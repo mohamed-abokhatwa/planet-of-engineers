@@ -20,7 +20,7 @@ export function NumberField({ label, value, unit, onChange }: { label: string; v
       <Txt v="small" style={{ marginBottom: 6, color: colors.text }}>
         {label}
       </Txt>
-      <Row style={[styles.box, focused && { borderColor: colors.accent }, { flexDirection: 'row' }]} gap={8}>
+      <Row style={[styles.box, focused && { borderColor: colors.accent }, { flexDirection: 'row', flexWrap: 'nowrap' }]} gap={8}>
         <TextInput
           value={text}
           onChangeText={(s) => {
@@ -34,7 +34,7 @@ export function NumberField({ label, value, unit, onChange }: { label: string; v
           style={styles.input}
           accessibilityLabel={label}
         />
-        {unit ? <Txt v="mono" style={{ color: colors.cyan }}>{unit}</Txt> : null}
+        {unit ? <Txt v="mono" style={{ color: colors.cyan, flexShrink: 0 }}>{unit}</Txt> : null}
       </Row>
     </View>
   );
@@ -42,5 +42,5 @@ export function NumberField({ label, value, unit, onChange }: { label: string; v
 
 const useStyles = makeStyles((colors) => ({
   box: { borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, paddingHorizontal: space.md, backgroundColor: colors.field },
-  input: { flex: 1, height: 48, color: colors.text, fontFamily: fonts.monoSemi, fontSize: 17, textAlign: 'left' },
+  input: { flex: 1, minWidth: 0, height: 48, color: colors.text, fontFamily: fonts.monoSemi, fontSize: 17, textAlign: 'left' },
 }));

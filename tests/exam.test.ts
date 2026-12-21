@@ -3,7 +3,7 @@
 import { PRACTICE, TRACKS } from '../src/data/practice';
 import { MINUTES_PER_Q, MOCK_SIZES, buildMock, mistakeIds, readiness, recordAnswer, scoreExam, weakTopics, type QStats } from '../src/lib/exam';
 import { reportFileName, reportHtml, esc, type ReportData } from '../src/lib/reportHtml';
-import { cleanKey, screenKey, shouldAsk, SHOW_COUNTS_FROM, LEADERS_FROM } from '../src/lib/growth';
+import { cleanKey, screenKey, shouldAsk, trend, SHOW_COUNTS_FROM, LEADERS_FROM } from '../src/lib/growth';
 import { strings } from '../src/lib/i18n';
 import { DISCIPLINES } from '../src/lib/types';
 
@@ -104,6 +104,14 @@ for (const k of ['examPrep', 'mockExam', 'pdfReport', 'sendWhatsapp', 'startMock
 }
 expect('startMock fills numbers', strings.en.startMock.includes('{n}') && strings.ar.startMock.includes('{m}'));
 expect('no Saudi-only exam mentioned', !JSON.stringify(strings).match(/SCE|هيئة المهندسين/));
+
+// ── owner dashboard trend ──
+expect('trend up', trend(61, 44).dir === 'up' && trend(61, 44).pct === 39);
+expect('trend down', trend(30, 44).dir === 'down');
+expect('small change is flat', trend(102, 100).dir === 'flat');
+expect('first week is new', trend(5, 0).pct === null && trend(5, 0).dir === 'up' && trend(0, 0).dir === 'flat');
+for (const k of ['dashTitle', 'dashTotal', 'dashNewWeek', 'dashVsLastWeek'] as const) expect(`${k} in both languages`, !!strings.en[k] && /[؀-ۿ]/.test(strings.ar[k]));
+expect('salary header has no plural mistake', !strings.en.basedOn.includes('{n} engineers'));
 
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

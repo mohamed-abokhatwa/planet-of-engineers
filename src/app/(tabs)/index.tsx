@@ -126,7 +126,7 @@ export default function PlanetScreen() {
           {quick.map((tool) => (
             <PressableScale
               key={tool.id}
-              containerStyle={{ flexBasis: '23%', flexGrow: 1, maxWidth: '25%' }}
+              containerStyle={{ flexBasis: '22%', flexGrow: 1, maxWidth: '25%' }}
               onPress={() => router.push(tool.href as never)}
               accessibilityLabel={tr(tool.title)}
             >

@@ -79,7 +79,7 @@ export default function ConverterScreen() {
             accessibilityRole="button"
           >
             <Row style={{ justifyContent: 'space-between' }}>
-              <Txt v="mono" style={{ color: u.id === from ? colors.accent : colors.cyan, fontSize: 13 }}>
+              <Txt v="mono" style={{ color: u.id === from ? colors.accent : colors.cyan, fontSize: 13, flexShrink: 1 }}>
                 {u.label}
               </Txt>
               <Txt style={{ fontFamily: fonts.monoSemi, fontSize: 16, writingDirection: 'ltr', color: u.id === from ? colors.accent : colors.text }}>{fmtNum(v, 6)}</Txt>

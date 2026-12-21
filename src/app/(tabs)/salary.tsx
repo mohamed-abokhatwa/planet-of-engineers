@@ -51,12 +51,13 @@ export default function SalaryScreen() {
           <Loader />
         ) : s ? (
           <>
-            <Row style={{ justifyContent: 'space-between', marginBottom: space.md }}>
+            {/* two lines so long labels never run outside the card */}
+            <View style={{ marginBottom: space.md }}>
               <Txt v="label">{t('years')}</Txt>
-              <Txt v="mono" style={{ fontSize: 11.5 }}>
+              <Txt v="mono" style={{ fontSize: 11.5, marginTop: 4 }}>
                 {s.currency} · {t('basedOn', { n: s.total })}
               </Txt>
-            </Row>
+            </View>
             {s.bands.map((b, i) => (
               <View key={b.band} style={[styles.band, i > 0 && styles.bandBorder]}>
                 <Row style={{ justifyContent: 'space-between' }}>

@@ -96,6 +96,7 @@ function Root() {
         <Stack.Screen name="practice/mock" options={{ animation: 'slide_from_right', gestureEnabled: false }} />
         <Stack.Screen name="practice/mistakes" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="moderation" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="dashboard" options={{ animation: 'slide_from_right' }} />
       </Stack>
     </View>
   );

@@ -14,12 +14,13 @@ export function SelectField({ label, value, onPress }: { label: string; value: s
   const { rtl } = useApp();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={styles.field}>
-      <Row style={{ justifyContent: 'space-between' }}>
-        <View style={{ flex: 1 }}>
-          <Txt v="label" style={{ marginBottom: 2 }}>
+      <Row style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Txt v="label" numberOfLines={1} style={{ marginBottom: 2 }}>
             {label}
           </Txt>
-          <Txt numberOfLines={1}>{value}</Txt>
+          {/* two lines so a long country name (Saudi Arabia, Bosnia and Herzegovina…) is shown in full */}
+          <Txt numberOfLines={2}>{value}</Txt>
         </View>
         <Ionicons name="chevron-down" size={18} color={colors.textMuted} style={rtl ? { transform: [{ scaleX: -1 }] } : undefined} />
       </Row>

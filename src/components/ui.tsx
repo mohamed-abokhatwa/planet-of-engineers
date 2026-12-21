@@ -234,7 +234,9 @@ export function Chip({ label, active, onPress, small }: { label: string; active?
 
 export function Row({ children, style, gap = space.sm }: { children: ReactNode; style?: StyleProp<ViewStyle>; gap?: number }) {
   const { rtl } = useApp();
-  return <View style={[{ flexDirection: rtl ? 'row-reverse' : 'row', alignItems: 'center', gap }, style]}>{children}</View>;
+  // wrap: with large text sizes (iPhone Larger Text, Android font size) or narrow phones, the last item moves to the next
+  // line instead of running outside the card. Items with flex: 1 still share the line as before.
+  return <View style={[{ flexDirection: rtl ? 'row-reverse' : 'row', alignItems: 'center', gap, flexWrap: 'wrap' }, style]}>{children}</View>;
 }
 
 export function Divider({ style }: { style?: StyleProp<ViewStyle> }) {

@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { Api, ClaimResult, Profile } from './api';
+import type { Api, ClaimResult, OwnerDashboard, Profile } from './api';
 import { MIN_SALARY_COUNT, percentile, utcDay, weekStart } from './api';
 import { AUTHORS, DEMO_LEADERS, DEMO_PLANET, SEED_ANSWERS, SEED_QUESTIONS, demoSalaries } from './seed';
 import { CHALLENGES2, challengeIndexIn } from './challenges';
@@ -519,6 +519,24 @@ export class DemoApi implements Api {
   }
   async claimAccount(): Promise<ClaimResult> {
     return { ok: false, reason: 'invalid' };
+  }
+
+  async ownerDashboard(): Promise<OwnerDashboard> {
+    // sample numbers for demo mode and screenshots
+    const today = new Date();
+    const daily = Array.from({ length: 30 }, (_, i) => {
+      const d = new Date(today.getTime() - (29 - i) * 864e5).toISOString().slice(0, 10);
+      return { d, new: Math.round(2 + i * 0.4 + (i % 3)), active: Math.round(10 + i * 1.6 + (i % 4) * 2) };
+    });
+    return {
+      generated_at: today.toISOString(), users_total: 412, users_today: 9, users_7d: 61, users_prev_7d: 44, users_30d: 170, students: 133, countries: 27,
+      active_today: 58, active_7d_avg: 51.4, active_prev_7d_avg: 39.9, tools_7d: 640, pdf_7d: 38, shares_7d: 71, exams_7d: 54,
+      questions_total: 46, questions_7d: 8, answers_total: 112, answers_7d: 19, salaries_total: 23, challenge_7d: 210,
+      top_tools: [{ k: 'beam', n: 182 }, { k: 'concrete', n: 140 }, { k: 'vdrop', n: 96 }, { k: 'pump', n: 77 }, { k: 'duct', n: 52 }],
+      top_countries: [{ k: 'SA', n: 151 }, { k: 'EG', n: 98 }, { k: 'AE', n: 41 }, { k: 'JO', n: 22 }, { k: 'IN', n: 19 }],
+      platforms: [{ k: 'android', n: 1020 }, { k: 'ios', n: 520 }],
+      daily,
+    };
   }
 
   async logUsage() {

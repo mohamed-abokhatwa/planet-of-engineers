@@ -524,4 +524,19 @@ select set_config('request.jwt.claim.sub', '', false); set role anon;
 select must_fail($q$select log_usage('[]'::jsonb, 'ios', '1.3.0')$q$, 'permission denied', 'anon cannot log usage');
 reset role;
 
+-- ── 1.3.1: owner dashboard ──
+select set_config('request.jwt.claim.sub', 'aaaaaaaa-0000-0000-0000-00000000000b', false); set role authenticated;
+select must_fail('select owner_dashboard()', 'not_allowed', 'a moderator cannot open the owner dashboard');
+reset role;
+select set_config('request.jwt.claim.sub', 'aaaaaaaa-0000-0000-0000-00000000000a', false); set role authenticated;
+do $$ declare d jsonb := owner_dashboard(); begin
+  assert (d->>'users_total')::int >= 9, 'total users (all profiles, not only those visible to the caller)';
+  assert jsonb_array_length(d->'daily') = 30, '30 days';
+  assert (d->>'tools_7d')::int >= 5, 'tool counts from usage';
+  assert d->'top_tools'->0->>'k' = 'beam', 'top tool';
+  assert not (d::text ~* 'handle|OwnerMo|aaaaaaaa'), 'no names or ids';
+  perform ok('owner dashboard: totals, 30 days, top tools, no personal data');
+end $$;
+reset role;
+
 select 'TOTAL PASSED: ' || n from public._t;

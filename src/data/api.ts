@@ -129,8 +129,39 @@ export interface Api {
 
   deleteAccount(): Promise<void>;
 
+  /** App progress for the owner (1.3.1): totals only. */
+  ownerDashboard(): Promise<OwnerDashboard | null>;
+
   /** Anonymous usage counts (1.3): no user id is stored with them. */
   logUsage(rows: UsageRow[], platform: string, version: string): Promise<void>;
+}
+
+export interface OwnerDashboard {
+  generated_at: string;
+  users_total: number;
+  users_today: number;
+  users_7d: number;
+  users_prev_7d: number;
+  users_30d: number;
+  students: number;
+  countries: number;
+  active_today: number;
+  active_7d_avg: number;
+  active_prev_7d_avg: number;
+  tools_7d: number;
+  pdf_7d: number;
+  shares_7d: number;
+  exams_7d: number;
+  questions_total: number;
+  questions_7d: number;
+  answers_total: number;
+  answers_7d: number;
+  salaries_total: number;
+  challenge_7d: number;
+  top_tools: { k: string; n: number }[];
+  top_countries: { k: string; n: number }[];
+  platforms: { k: string; n: number }[];
+  daily: { d: string; new: number; active: number }[];
 }
 
 export interface UsageRow {

@@ -43,7 +43,7 @@ export default function MeScreen() {
         <Row gap={space.md}>
           <MyPhoto size={60} />
           <View style={{ flex: 1 }}>
-            <Txt v="heading" style={{ writingDirection: 'ltr' }}>@{p.handle}</Txt>
+            <Txt v="heading" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ writingDirection: 'ltr' }}>@{p.handle}</Txt>
             <Txt v="small">
               {flag(p.country)} {countryName(p.country, locale)} · {disc(p.discipline)}
             </Txt>
@@ -108,6 +108,9 @@ export default function MeScreen() {
       </Txt>
       <MenuCard icon="school-outline" title={t('universityRow')} sub={p.universityName ?? t('pickUniversity')} onPress={() => router.push('/university')} />
       <MenuCard icon="people-outline" title={t('mentorRow')} sub={p.mentor ? t('mentorOn') : t('mentorsSub')} onPress={() => router.push('/mentors')} tint={colors.cyan} />
+      {staff.data?.role === 'owner' ? (
+        <MenuCard icon="stats-chart-outline" title={t('dashTitle')} sub={t('dashRowSub')} onPress={() => router.push('/dashboard')} tint={colors.accent} />
+      ) : null}
       {staff.data ? (
         <MenuCard icon="shield-checkmark-outline" title={t('moderationRow')} sub={t('staffLabel')} onPress={() => router.push('/moderation')} tint={colors.good} />
       ) : null}
