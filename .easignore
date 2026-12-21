@@ -16,9 +16,9 @@ android/
 store-upload/
 
 # not needed to build the app (keeps the EAS upload small on slow connections)
-store/
-docs/
-data/
-supabase/
-tests/
+/store/
+/docs/
+/data/
+/supabase/
+/tests/
 *.bundle
