@@ -13,7 +13,8 @@ import { countryName, flag } from '../../lib/countries';
 import { scheduleChallengeReminder } from '../../lib/notifications';
 import { LINKS, SUPPORT_EMAIL } from '../../lib/links';
 import { MenuCard } from '../../components/Campus';
-import { MyPhoto, RecoveryCard } from '../../components/Account';
+import { MyPhoto, RecoveryCard, RestoreSheet } from '../../components/Account';
+import Constants from 'expo-constants';
 
 const THEMES: { mode: ThemeMode; icon: keyof typeof Ionicons.glyphMap; label: { en: string; ar: string } }[] = [
   { mode: 'dark', icon: 'moon-outline', label: { en: 'Dark', ar: 'داكن' } },
@@ -29,6 +30,7 @@ export default function MeScreen() {
   const stats = useLoad((a) => a.meStats());
   const staff = useLoad((a) => a.myStaff().catch(() => null));
   const [confirm, setConfirm] = useState(false);
+  const [restoreOpen, setRestoreOpen] = useState(false);
   const p = prefs.profile;
   const lv = levelFor(stats.data?.reputation ?? 0);
 
@@ -213,13 +215,21 @@ export default function MeScreen() {
         </Txt>
       </Card>
 
+      {/* open another account on this phone with its username and recovery key */}
+      <Pressable onPress={() => setRestoreOpen(true)} style={{ paddingTop: space.lg }} accessibilityRole="button">
+        <Txt v="small" center color={colors.accent}>
+          {tr({ en: 'Open another account (recovery key)', ar: 'فتح حساب آخر (مفتاح الاسترجاع)' })}
+        </Txt>
+      </Pressable>
+      <RestoreSheet visible={restoreOpen} onClose={() => setRestoreOpen(false)} onRestored={() => setRestoreOpen(false)} replacing={p.handle} />
+
       <Pressable onPress={() => setConfirm(true)} style={{ paddingVertical: space.lg }} accessibilityRole="button">
         <Txt v="small" center color={colors.bad}>
           {t('deleteAccount')}
         </Txt>
       </Pressable>
       <Txt v="mono" center style={{ fontSize: 10.5, color: colors.textFaint }}>
-        {t("appName")} · v1.2.2 · {api.mode}
+        {t('appName')} · v{Constants.expoConfig?.version ?? ''} · {api.mode}
       </Txt>
 
       {/* In-app confirmation (works everywhere, including the web preview) */}

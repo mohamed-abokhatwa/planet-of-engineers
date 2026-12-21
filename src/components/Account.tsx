@@ -184,7 +184,7 @@ export function RecoveryCard() {
 }
 
 /** Onboarding: bring an existing account to this phone with username + recovery key. */
-export function RestoreSheet({ visible, onClose, onRestored }: { visible: boolean; onClose: () => void; onRestored: () => void }) {
+export function RestoreSheet({ visible, onClose, onRestored, replacing }: { visible: boolean; onClose: () => void; onRestored: () => void; replacing?: string }) {
   const colors = useColors();
   const styles = useStyles();
   const { tr, api, adoptProfile } = useApp();
@@ -220,6 +220,14 @@ export function RestoreSheet({ visible, onClose, onRestored }: { visible: boolea
       <Txt v="small" center style={{ marginBottom: space.md }}>
         {tr({ en: 'Enter your username and the recovery key you saved from Me → Account.', ar: 'أدخل اسم المستخدم ومفتاح الاسترجاع الذي حفظته من أنا ← الحساب.' })}
       </Txt>
+      {replacing ? (
+        <Txt v="small" center style={{ marginBottom: space.md, color: colors.warn }}>
+          {tr({
+            en: `The account on this phone (@${replacing}) will be replaced. To keep it, save its recovery key first (Me → Account).`,
+            ar: `سيُستبدل الحساب الموجود على هذا الهاتف (@${replacing}). للاحتفاظ به احفظ مفتاح استرجاعه أولًا (أنا ← الحساب).`,
+          })}
+        </Txt>
+      ) : null}
       <Row style={styles.input} gap={4}>
         <Txt v="mono" style={{ color: colors.accent, fontSize: 16 }}>@</Txt>
         <TextInput
